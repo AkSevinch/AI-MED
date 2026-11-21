@@ -1,125 +1,89 @@
-# 🏥 AI MED — единая сводка здоровья
+# AI MED
 
-> **AI MED помогает собрать разрозненные медицинские данные в одну понятную сводку. Сервис не ставит диагнозы, не назначает лечение и не анализирует снимки.**
+AI MED собирает разрозненные данные о здоровье в одну личную сводку. Бланки анализов загружаются в сервис, показатели распознаются через ИИ, но попадают в сводку только после ручного подтверждения пользователем.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.4.5-black)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://www.typescriptlang.org/)
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8)](https://go.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)](https://www.postgresql.org/)
+Сервис не ставит диагнозы, не назначает лечение, не интерпретирует снимки и не заменяет консультацию врача.
 
----
+## Что умеет сервис
 
-## 🎯 Проблема
+- Регистрация, вход, выход и согласие на обработку данных.
+- Анкета здоровья: пол, дата рождения, анамнез, факторы риска.
+- Списки диагнозов и лекарств, которые указал пользователь.
+- Домашние измерения: давление, пульс, вес.
+- Загрузка бланков в форматах PDF, JPG, JPEG, PNG и DOCX.
+- Распознавание показателей через ИИ. По умолчанию включен mock-режим без ключей и сетевых вызовов.
+- Ручная проверка, правка и удаление распознанных показателей.
+- Личная сводка с отклонениями от референса.
+- Короткий ИИ обзор и чат по подтвержденным данным.
 
-У человека накапливаются результаты анализов, измерения и история приёма
-лекарств из разных источников. Собрать это в одну картину и понять, что уже
-подтверждено, а что требует уточнения, — сложно. Онлайн-сервисы часто вместо
-структурирования данных пытаются «интерпретировать» их, что небезопасно.
+## Чего сервис не делает
 
----
+- Не ставит диагнозы.
+- Не назначает и не отменяет лекарства, не подбирает дозировки.
+- Не анализирует снимки УЗИ, КТ, МРТ, ЭКГ и рентген.
+- Не дает рекомендаций по лечению.
+- Не добавляет показатели в сводку без подтверждения.
+- Не является медицинским заключением.
 
-## 💡 Решение
+## Что реализовано
 
-**AI MED** — это личный кабинет, который:
-
-- принимает бланки анализов (PDF, JPG, PNG, DOCX);
-- распознаёт числовые показатели с помощью ИИ-**vision**;
-- **не включает ни одно значение в сводку без ручного подтверждения** пользователем;
-- хранит анкету, диагнозы, лекарства и домашние измерения как контекст.
-
-### Что сервис делает
-
-- 📄 Загрузка и распознавание бланков анализов
-- ✅ Ручная проверка каждого распознанного показателя
-- 👤 Анкета здоровья (пол, дата рождения, анамнез, факторы риска)
-- 🩺 Ведение списка установленных врачом диагнозов
-- 💊 Ведение списка принимаемых лекарств
-- 📊 Домашние измерения: давление, пульс, вес
-- 🧠 ИИ-обзор подтверждённых данных — короткая карточка на «Обзоре»
-- 💬 ИИ-ассистент: вопросы по своим показателям и подготовка к визиту к врачу
-
-### Чего сервис НЕ делает
-
-- ❌ Не ставит диагнозы
-- ❌ Не назначает и не отменяет препараты, не подбирает дозировки
-- ❌ Не анализирует снимки (ЭКГ, УЗИ, КТ, МРТ, рентген)
-- ❌ Не даёт рекомендаций по лечению
-- ❌ Не добавляет в сводку значения без подтверждения пользователем
-- ❌ Не является медицинским заключением
-
----
-
-## ✅ Что уже сделано
-
-Реализованы все ключевые требования задания (FR1–FR7), а также ИИ-обзор сводки
-и ИИ-ассистент (FR8/FR10/FR15): бэкенд на Go (REST API) и переработанный
-фронтенд на Next.js.
-
-| Требование | Статус | Где |
+| Требование | Состояние | Где в проекте |
 | --- | --- | --- |
-| **FR1** — регистрация, вход, выход, согласие на обработку данных | ✅ | `backend/internal/app/auth.go`, `consent.go`; `frontend/app/{login,register,consent}` |
-| **FR2** — анкета здоровья (пол, дата рождения, анамнез, факторы риска) | ✅ | `backend/internal/app/profile.go`; `frontend/app/profile` |
-| **FR3** — диагнозы и лекарства (CRUD) | ✅ | `backend/internal/app/`; вкладки в `frontend/app/profile` |
-| **FR4** — домашние измерения: давление, пульс, вес | ✅ | `backend/internal/app/measurements.go`; `frontend/app/profile` |
-| **FR5** — загрузка бланков (PDF, JPG, JPEG, PNG, DOCX) | ✅ | `backend/internal/{docparse,storage}`, `app/documents.go`; `frontend/app/analysis` |
-| **FR6** — распознавание показателей через ИИ-vision | ✅ | `backend/internal/ai` (по умолчанию **mock**; OpenRouter/Gemini/Claude — опционально); `guardrails.go` |
-| **FR7** — ручная проверка, правка, удаление и подтверждение показателей | ✅ | `backend/internal/app/indicators.go`; таблица проверки в `frontend/app/analysis` |
-| **FR8** — отклонения подтверждённых показателей от референса | ✅ | `backend/internal/app/summary.go` (`classifyDeviation`); референс берётся из бланка, при отсутствии — типовой (`ai.DefaultReference`); `frontend/app/summary` |
-| **FR10** — личная сводка (свод данных) | ✅ | `GET /api/summary`; `frontend/app/summary` |
-| **FR15** — ИИ-обзор и чат-ассистент по своим данным | ✅ | `POST /api/summary/overview`, `POST /api/chat`; `frontend/components/custom/{AiOverviewCard,AiChat}.tsx` |
+| FR1, регистрация и вход | Готово | `backend/internal/app/auth.go`, `backend/internal/app/app.go`, `frontend/app/login`, `frontend/app/register`, `frontend/app/consent` |
+| FR2, анкета здоровья | Готово | `backend/internal/app/profile.go`, `frontend/app/profile` |
+| FR3, диагнозы и лекарства | Готово | `backend/internal/app/profile.go`, `frontend/app/profile` |
+| FR4, домашние измерения | Готово | `backend/internal/app/measurements.go`, `frontend/app/profile` |
+| FR5, загрузка бланков | Готово | `backend/internal/app/documents.go`, `backend/internal/docparse`, `backend/internal/storage`, `frontend/app/analysis` |
+| FR6, распознавание показателей | Готово | `backend/internal/ai`, `backend/internal/docparse/pdf.go`, `backend/internal/app/documents.go` |
+| FR7, ручная проверка показателей | Готово | `backend/internal/app/documents.go`, `frontend/app/analysis` |
+| FR8, отклонения от референса | Готово | `backend/internal/app/summary.go`, `frontend/app/summary` |
+| FR10, личная сводка | Готово | `backend/internal/app/summary.go`, `frontend/app/summary` |
+| FR15, ИИ обзор и чат | Готово | `backend/internal/app/summary.go`, `frontend/components/custom/AiOverviewCard.tsx`, `frontend/components/custom/AiChat.tsx` |
+| FR9, ручной ввод показателя | В плане | Отдельная форма и endpoint пока не реализованы |
+| FR11, графики динамики | В плане | Ряды значений и графики пока не реализованы |
+| FR12, рекомендации врача | В плане | CRUD и отображение пока не реализованы |
+| FR13, сводка для врача | В плане | PDF и HTML форма пока не реализованы |
+| FR14, пустые состояния и подсказки | В плане | Тексты подсказок пока не добавлены |
 
-Дополнительно:
+## Технологии
 
-- **Безопасность**: cookie-сессии (`gorilla/sessions`) + `bcrypt`; все записи
-  привязаны к `user_id`; в сводку попадают только значения со статусом
-  `confirmed`/`manual`; guardrails (prompt + серверный пост-фильтр) не допускают
-  диагнозов, назначений и трактовки снимков.
-- **ИИ-обзор и чат**: отклонения от референса считаются детерминированно на
-  сервере (FR8), ИИ добавляет связный текст; ответы проходят серверный
-  пост-фильтр guardrails, в контекст попадают только подтверждённые значения.
-- **Публичный лендинг** AI MED с видео-фоном, анимациями и адаптивом
-  (`frontend/components/custom/Landing.tsx`, `landing.css`).
-- **Переключатель светлой/тёмной темы** во всём приложении
-  (`frontend/components/custom/ThemeToggle.tsx`, токены `.dark` в `globals.css`).
-- **Единый дизайн** (clinical Minimalism): токены, статус-чипы, переработанные
-  экраны входа, дашборда, анализов и профиля.
-- **Код и комментарии** на русском; `gofmt`/`go vet`/`tsc`/`next build` проходят
-  без ошибок.
+- Frontend: Next.js 15.4.5, React 19.1.0, TypeScript 5, Tailwind CSS 4, Recharts.
+- Backend: Go 1.26, chi v5, pgx v5.
+- Хранилище: PostgreSQL. Оригиналы загруженных файлов лежат в локальном каталоге `backend/uploads`.
+- Сессии: cookie через `gorilla/sessions`, пароли через bcrypt.
+- ИИ: mock по умолчанию. При наличии ключей можно использовать OpenAI-совместимый API, Gemini или Anthropic.
+- PDF: страницы растеризуются через poppler `pdftoppm` перед отправкой в vision-модель.
 
-**ИИ-режим:** по умолчанию `AI_PROVIDER=mock` — все ИИ-функции (распознавание
-FR6/FR7, обзор и чат) работают на встроенных демо-ответах без сетевых вызовов и
-ключей, что удобно для показа MVP. Для реального распознавания задайте ключ и
-`AI_PROVIDER=openrouter` (или `gemini`/`anthropic`) — код менять не нужно.
+## Структура проекта
 
----
+- `frontend/app` страницы входа, регистрации, согласия, профиля, анализов и сводки.
+- `frontend/components/custom` общие компоненты интерфейса, ИИ обзор и чат.
+- `frontend/lib/api.ts` запросы к backend.
+- `backend/cmd/server/main.go` точка входа сервера.
+- `backend/internal/app` HTTP обработчики и маршруты.
+- `backend/internal/ai` провайдеры ИИ, mock-режим и ограничения на ответы.
+- `backend/internal/db` подключение к PostgreSQL и SQL миграция.
+- `backend/internal/docparse` проверка форматов, чтение DOCX и растеризация PDF.
+- `backend/internal/storage` сохранение оригиналов файлов.
+- `backend/internal/config` чтение переменных окружения.
+- `backend/internal/httpx` helpers для JSON ответов.
+- `design-system/ai-med/MASTER.md` описание визуальных токенов и стиля интерфейса.
 
-## 🛠 Технологии
+## Запуск локально
 
-### Frontend
-
-- **React 19.1.0**, **Next.js 15.4.5** (App Router), **TypeScript 5**
-- **Tailwind CSS 4**, **Lucide React**, **Recharts**
+Нужны Node.js 18 или новее, Go 1.26, PostgreSQL и `pdftoppm` из состава poppler-utils.
 
 ### Backend
 
-- **Go 1.26** — REST API (`chi/v5`)
-- **PostgreSQL** через `pgx/v5` (`pgxpool`)
-- **Аутентификация**: cookie-сессии (`gorilla/sessions`) + `bcrypt`
-- **ИИ-провайдер**: по умолчанию **mock** (демо без ключей); опционально любой
-  **OpenAI-совместимый** API (**OpenRouter** и др.), **Gemini** и
-  **Anthropic Claude** — как резервные; вызовы через штатный `net/http` без SDK.
-  PDF растеризуется в PNG (`pdftoppm`, poppler) до отправки в vision-модель.
+Создайте базу, например `medical_db`. Затем запустите сервер:
 
----
+```bash
+cd backend
+cp .env.example .env
+go run ./cmd/server
+```
 
-## 🚀 Быстрый старт
-
-### Требования
-
-- Node.js 18+
-- Go 1.26+
-- PostgreSQL 16+
-- `poppler-utils` (`pdftoppm`) — растеризация PDF для OCR
+В `.env` нужно указать `DATABASE_URL` и `SECRET_KEY`. Миграция применяется при старте сервера. Порт по умолчанию: 5001.
 
 ### Frontend
 
@@ -127,113 +91,95 @@ FR6/FR7, обзор и чат) работают на встроенных дем
 cd frontend
 npm install
 npm run dev
-# http://localhost:3000
 ```
 
-Запросы к `/api/*` проксируются на backend `http://localhost:5001`
-(см. `frontend/next.config.ts`).
+Откройте `http://localhost:3000`. Запросы к `/api/*` проксируются на backend `http://localhost:5001`, это настроено в `frontend/next.config.ts`.
 
-### Backend
+### Проверка запуска
 
 ```bash
-cd backend
-cp .env.example .env      # заполните DATABASE_URL и ключи ИИ
-go run ./cmd/server
+curl http://localhost:5001/api/healthz
 ```
 
-Сервер при старте применяет SQL-миграции (встроены через `embed`) и слушает
-порт `5001`.
+Ожидаемый ответ содержит `status: ok` и имя текущего ИИ провайдера. По умолчанию это `mock`, ключи API не нужны.
 
-#### Переменные окружения (основные)
+Для реального распознавания задайте `AI_PROVIDER=openrouter`, `gemini` или `anthropic` и добавьте нужный ключ в `.env`. Без ключей сервис работает в демо-режиме.
+
+## Переменные окружения
 
 | Переменная | Назначение |
 | --- | --- |
-| `DATABASE_URL` | DSN PostgreSQL (или `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD`) |
-| `SECRET_KEY` | Ключ подписи cookie-сессий |
-| `UPLOAD_DIR` | Каталог для загруженных оригиналов (по умолчанию `uploads`) |
-| `CORS_ORIGINS` | Разрешённые origin'ы фронтенда |
-| `PORT` | Порт API (по умолчанию `5001`) |
-| `AI_PROVIDER` | `mock` (по умолчанию, демо без ключей), `openrouter`, `gemini` или `anthropic` |
-| `OPENAI_API_KEY` | Ключ OpenAI-совместимого API (алиас `OPENROUTER_API_KEY`) |
-| `OPENAI_BASE_URL` | Базовый URL (по умолчанию `https://openrouter.ai/api/v1`) |
-| `OPENAI_MODEL` | Модель(и) через запятую — перебираются по порядку при лимитах |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | Доступ к Gemini (модель по умолчанию `gemini-3.8-flash`) |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | Доступ к Claude |
+| `DATABASE_URL` | Полный DSN PostgreSQL |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE` | Параметры БД, если `DATABASE_URL` не задан |
+| `SECRET_KEY` | Ключ подписи cookie сессий |
+| `PORT` | Порт backend, по умолчанию 5001 |
+| `CORS_ORIGINS` | Разрешенные адреса frontend |
+| `UPLOAD_DIR` | Каталог для оригиналов файлов |
+| `AI_PROVIDER` | `mock`, `openrouter`, `gemini` или `anthropic` |
+| `OPENAI_API_KEY` или `OPENROUTER_API_KEY` | Ключ OpenAI-совместимого API |
+| `OPENAI_BASE_URL` | Базовый адрес OpenAI-совместимого API |
+| `OPENAI_MODEL` | Список моделей через запятую |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Настройки Gemini |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Настройки Anthropic |
 
-Провайдер выбирается по `AI_PROVIDER`: `mock` (по умолчанию) отвечает из
-встроенных демо-данных без сетевых вызовов; для `openrouter`/`gemini`/`anthropic`
-ключи подключаются по наличию, а остальные становятся резервом в порядке
-`openrouter → gemini → anthropic`. `OPENAI_MODEL` можно задать списком через
-запятую (например, несколько бесплатных моделей OpenRouter) — они перебираются по
-порядку при лимитах.
+Файл `.env` в git не хранится. Шаблон лежит в `backend/.env.example`.
 
-Без ключей ИИ сервис продолжает работать: загрузка сохраняется, но распознавание
-показателей завершится статусом «Ошибка».
-
----
-
-## 🔌 API (основное)
+## API
 
 | Метод | Путь | Назначение |
 | --- | --- | --- |
+| `GET` | `/api/healthz` | Проверка работы сервера |
 | `POST` | `/api/auth/register` | Регистрация |
 | `POST` | `/api/auth/login` | Вход |
 | `POST` | `/api/auth/logout` | Выход |
-| `GET` | `/api/auth/me` | Текущий пользователь + наличие согласия |
-| `GET`/`POST` | `/api/consent` | Согласие на обработку данных |
-| `GET`/`PUT` | `/api/profile/questionnaire` | Анкета здоровья (FR2) |
-| `GET`/`POST` | `/api/diagnoses`, `PUT`/`DELETE` `/api/diagnoses/{id}` | Диагнозы (FR3) |
-| `GET`/`POST` | `/api/medications`, `PUT`/`DELETE` `/api/medications/{id}` | Лекарства (FR3) |
-| `GET`/`POST` | `/api/measurements`, `PUT`/`DELETE` `/api/measurements/{id}` | Измерения (FR4) |
-| `GET`/`POST` | `/api/documents`, `GET`/`DELETE` `/api/documents/{id}` | Документы (FR5) |
-| `GET` | `/api/documents/{id}/file`, `/api/documents/{id}/status` | Оригинал и статус |
-| `GET` | `/api/documents/{id}/indicators` | Распознанные показатели (FR6) |
-| `PUT`/`DELETE` | `/api/indicators/{id}` | Правка/удаление показателя (FR7) |
-| `POST` | `/api/indicators/{id}/confirm`, `/needs-review` | Статус проверки (FR7) |
-| `POST` | `/api/documents/{id}/confirm-all` | Подтвердить все показатели |
-| `GET` | `/api/summary` | Личная сводка: показатели, отклонения, измерения (FR10) |
-| `POST` | `/api/summary/overview` | ИИ-обзор сводки и подготовка к визиту (FR8/FR15) |
-| `POST` | `/api/chat` | ИИ-чат по своим подтверждённым данным (FR15) |
+| `GET` | `/api/auth/me` | Текущий пользователь |
+| `GET`, `POST` | `/api/consent` | Согласие на обработку данных |
+| `GET`, `PUT` | `/api/profile/questionnaire` | Анкета здоровья |
+| `GET`, `POST` | `/api/diagnoses` | Список диагнозов и добавление |
+| `PUT`, `DELETE` | `/api/diagnoses/{id}` | Правка и удаление диагноза |
+| `GET`, `POST` | `/api/medications` | Список лекарств и добавление |
+| `PUT`, `DELETE` | `/api/medications/{id}` | Правка и удаление лекарства |
+| `GET`, `POST` | `/api/measurements` | Измерения и добавление |
+| `PUT`, `DELETE` | `/api/measurements/{id}` | Правка и удаление измерения |
+| `GET`, `POST` | `/api/documents` | Документы и загрузка файла |
+| `GET`, `DELETE` | `/api/documents/{id}` | Документ и удаление |
+| `GET` | `/api/documents/{id}/file` | Оригинал файла |
+| `GET` | `/api/documents/{id}/status` | Статус обработки |
+| `GET` | `/api/documents/{id}/indicators` | Распознанные показатели |
+| `POST` | `/api/documents/{id}/confirm-all` | Подтвердить все показатели документа |
+| `PUT`, `DELETE` | `/api/indicators/{id}` | Правка и удаление показателя |
+| `POST` | `/api/indicators/{id}/confirm` | Подтвердить показатель |
+| `POST` | `/api/indicators/{id}/needs-review` | Вернуть показатель на проверку |
+| `GET` | `/api/summary` | Личная сводка |
+| `POST` | `/api/summary/overview` | ИИ обзор сводки |
+| `POST` | `/api/chat` | Чат по подтвержденным данным |
 
-Все данные привязаны к пользователю: чужие записи недоступны.
+Все записи привязаны к пользователю. Чужие данные недоступны.
 
----
+## Безопасность
 
-## 🏗 Архитектура
+- Пароли хранятся как bcrypt-хеш.
+- Доступ к данным идет через подписанную cookie сессию.
+- Основные данные доступны только после согласия на обработку.
+- Все записи привязаны к `user_id`.
+- Распознанные показатели получают статус `needs_review`.
+- В сводку попадают только показатели со статусом `confirmed` или `manual`.
+- Prompt инструкции и серверная проверка не допускают диагнозов, назначений и советов по лечению в ответах ИИ.
+- Сервис не является медицинским изделием.
 
+## План и беклог
+
+План работ на 13 недель подготовлен в файле `AI_MED_plan_Gantt.xlsx`. Сейчас он находится вне репозитория, его нужно перенести в каталог `docs`.
+
+Беклог пока не лежит в репозитории. В нем должны быть FR9, FR11, FR12, FR13, FR14, автотесты backend, проверка точности OCR, деплой, проверка интерфейса и демо-сценарий. Для каждой задачи нужны исполнитель, оценка часов, приоритет RICE и ссылка на результат.
+
+## Проверки
+
+```bash
+cd backend
+go vet ./...
+
+cd frontend
+npm run lint
+npm run build
 ```
-ai-med/
-├── frontend/                       # Next.js приложение
-│   ├── app/
-│   │   ├── page.tsx                # Обзор (дашборд) / лендинг для гостя
-│   │   ├── summary/                # Личная сводка + ИИ-обзор и чат (FR8/FR10/FR15)
-│   │   ├── login/ register/        # Вход и регистрация
-│   │   ├── consent/                # Согласие на обработку данных
-│   │   ├── analysis/               # Загрузка документов и проверка (FR5–FR7)
-│   │   └── profile/                # Анкета, диагнозы, лекарства, измерения
-│   ├── components/custom/          # AuthGate, AppShell, sidebar, AiOverviewCard, AiChat, ...
-│   └── lib/api.ts                  # HTTP-хелпер
-└── backend/                        # Go API
-    ├── cmd/server/main.go          # точка входа
-    └── internal/
-        ├── app/                    # HTTP-хендлеры (auth, profile, documents, summary)
-        ├── ai/                     # провайдеры mock/OpenRouter/Gemini/Anthropic + guardrails
-        ├── db/                     # пул pgx + SQL-миграции
-        ├── docparse/               # форматы и разбор DOCX
-        ├── storage/                # локальное хранилище оригиналов
-        ├── httpx/                  # JSON-хелперы
-        └── config/                 # конфигурация из окружения
-```
----
-## 🔒 Безопасность и приватность
-
-- Пароли хранятся только в виде `bcrypt`-хеша.
-- Доступ к данным — по подписанной cookie-сессии; все записи привязаны к `user_id`.
-- Оригиналы документов хранятся локально в каталоге пользователя.
-- Распознанные значения получают статус «требует проверки» и попадают в сводку
-  только после подтверждения.
-- Сервис не является медицинским изделием и не заменяет консультацию врача.
----
-## 📄 Лицензия
-
-MIT — см. файл [LICENSE](LICENSE).

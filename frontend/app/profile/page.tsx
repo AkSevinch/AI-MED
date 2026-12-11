@@ -12,11 +12,20 @@ import {
   Pill,
   Stethoscope,
   ClipboardList,
+  ClipboardCheck,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, type Recommendation } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type Questionnaire = {
   birth_date: string;
@@ -70,6 +79,7 @@ const TABS = [
   { id: "diagnoses", label: "Диагнозы", icon: Stethoscope },
   { id: "medications", label: "Лекарства", icon: Pill },
   { id: "measurements", label: "Измерения", icon: Activity },
+  { id: "recommendations", label: "Рекомендации", icon: ClipboardCheck },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -84,6 +94,12 @@ const KIND_LABEL: Record<string, string> = {
   pressure: "Давление",
   pulse: "Пульс",
   weight: "Вес",
+};
+
+const REC_STATUS: Record<string, string> = {
+  active: "Активна",
+  done: "Выполнена",
+  cancelled: "Отменена",
 };
 
 const FIELD_CLASS =
@@ -129,6 +145,7 @@ export default function ProfilePage() {
       {tab === "diagnoses" && <DiagnosesSection />}
       {tab === "medications" && <MedicationsSection />}
       {tab === "measurements" && <MeasurementsSection />}
+      {tab === "recommendations" && <RecommendationsSection />}
     </div>
   );
 }
@@ -730,6 +747,187 @@ function MeasurementsSection() {
           </div>
         ))}
       </div>
+    </SectionCard>
+  );
+}
+
+// --- FR12: рекомендации врача ---
+
+function RecommendationsSection() {
+  const [items, setItems] = useState<Recommendation[]>([]);
+  const [text, setText] = useState("");
+  const [recDate, setRecDate] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [controlDate, setControlDate] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setItems(await api.get<Recommendation[]>("/api/recommendations"));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const add = async () => {
+    setError("");
+    if (!text.trim() || !recDate) {
+      setError("Укажите текст и дату рекомендации");
+      return;
+    }
+    try {
+      await api.post("/api/recommendations", {
+        text: text.trim(),
+        recommendation_date: recDate,
+        specialty: specialty.trim(),
+        control_date: controlDate || null,
+        status: "active",
+      });
+      setText("");
+      setRecDate("");
+      setSpecialty("");
+      setControlDate("");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const remove = async (id: number) => {
+    try {
+      await api.del(`/api/recommendations/${id}`);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const changeStatus = async (rec: Recommendation) => {
+    const next =
+      rec.status === "active"
+        ? "done"
+        : rec.status === "done"
+          ? "cancelled"
+          : "active";
+    try {
+      await api.put(`/api/recommendations/${rec.id}`, {
+        text: rec.text,
+        recommendation_date: rec.recommendation_date,
+        specialty: rec.specialty,
+        control_date: rec.control_date,
+        status: next,
+      });
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <SectionCard
+      title="Рекомендации врача"
+      subtitle="Назначения, специальность и контрольные даты"
+      icon={ClipboardCheck}
+    >
+      <AddPanel>
+        <div className="space-y-3">
+          <textarea
+            rows={2}
+            placeholder="Текст рекомендации"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+          <div className="grid gap-3 md:grid-cols-3">
+            <Input
+              type="date"
+              className={FIELD_CLASS}
+              value={recDate}
+              onChange={(e) => setRecDate(e.target.value)}
+              aria-label="Дата рекомендации"
+            />
+            <Input
+              className={FIELD_CLASS}
+              placeholder="Специальность (необязательно)"
+              value={specialty}
+              onChange={(e) => setSpecialty(e.target.value)}
+            />
+            <Input
+              type="date"
+              className={FIELD_CLASS}
+              value={controlDate}
+              onChange={(e) => setControlDate(e.target.value)}
+              aria-label="Дата контроля"
+            />
+          </div>
+        </div>
+        <Button onClick={add} className="w-full md:w-auto">
+          <Plus className="h-4 w-4" /> Добавить рекомендацию
+        </Button>
+      </AddPanel>
+
+      <ErrorNote message={error} />
+
+      {items.length === 0 ? (
+        <EmptyNote text="Рекомендаций пока нет" />
+      ) : (
+        <Table>
+          <TableHeader className="bg-muted/40">
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Рекомендация</TableHead>
+              <TableHead className="w-[110px]">Дата</TableHead>
+              <TableHead className="w-[150px]">Специальность</TableHead>
+              <TableHead className="w-[110px]">Контроль</TableHead>
+              <TableHead className="w-[130px]">Статус</TableHead>
+              <TableHead className="w-[60px] text-right" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((rec) => (
+              <TableRow key={rec.id}>
+                <TableCell className="whitespace-normal text-sm">
+                  {rec.text}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {rec.recommendation_date}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {rec.specialty || "—"}
+                </TableCell>
+                <TableCell className="text-sm">{rec.control_date ?? "—"}</TableCell>
+                <TableCell>
+                  <button
+                    onClick={() => changeStatus(rec)}
+                    title="Изменить статус"
+                    className={`status-chip inline-flex cursor-pointer items-center gap-1 border ${
+                      rec.status === "done"
+                        ? "border-success/25 bg-success/10 text-success"
+                        : rec.status === "cancelled"
+                          ? "border-border bg-muted text-muted-foreground"
+                          : "border-warning/25 bg-warning/10 text-warning"
+                    }`}
+                  >
+                    {REC_STATUS[rec.status] ?? rec.status}
+                  </button>
+                </TableCell>
+                <TableCell className="text-right">
+                  <button
+                    onClick={() => remove(rec.id)}
+                    className="cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                    aria-label="Удалить рекомендацию"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </SectionCard>
   );
 }

@@ -104,6 +104,16 @@ func (a *App) Router() http.Handler {
 			r.Delete("/api/indicators/{id}", a.deleteIndicator)
 			r.Post("/api/indicators/{id}/confirm", a.confirmIndicator)
 			r.Post("/api/indicators/{id}/needs-review", a.needsReviewIndicator)
+			r.Get("/api/indicators", a.listIndicators)
+			r.Post("/api/indicators", a.createIndicator)
+			r.Get("/api/indicators/catalog", a.listIndicatorCatalog)
+
+			r.Get("/api/series", a.getSeries)
+
+			r.Get("/api/recommendations", a.listRecommendations)
+			r.Post("/api/recommendations", a.createRecommendation)
+			r.Put("/api/recommendations/{id}", a.updateRecommendation)
+			r.Delete("/api/recommendations/{id}", a.deleteRecommendation)
 
 			r.Get("/api/summary", a.getSummary)
 			r.Post("/api/summary/overview", a.postOverview)

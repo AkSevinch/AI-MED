@@ -112,3 +112,32 @@ export type OverviewResponse = {
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type ChatResponse = { answer: string };
+
+export type IndicatorCatalogItem = {
+  code: string;
+  name: string;
+  unit: string;
+  reference_range: string;
+};
+
+export type ManualIndicator = {
+  id: number;
+  code: string;
+  name: string;
+  value: string;
+  unit: string;
+  reference_range: string;
+  test_date: string | null;
+  source: string;
+  verification_status: string;
+  confidence: number | null;
+};
+
+export type Recommendation = {
+  id: number;
+  text: string;
+  recommendation_date: string;
+  specialty: string;
+  control_date: string | null;
+  status: "active" | "done" | "cancelled";
+};

@@ -15,6 +15,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import type { IndicatorCatalogItem, ManualIndicator } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -68,6 +69,12 @@ export default function AnalysisPage() {
   const [loadingIndicators, setLoadingIndicators] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+  const [catalog, setCatalog] = useState<IndicatorCatalogItem[]>([]);
+  const [manual, setManual] = useState<ManualIndicator[]>([]);
+  const [manualCode, setManualCode] = useState("");
+  const [manualValue, setManualValue] = useState("");
+  const [manualDate, setManualDate] = useState("");
+  const [savingManual, setSavingManual] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const loadDocs = useCallback(async () => {
@@ -78,9 +85,29 @@ export default function AnalysisPage() {
     }
   }, []);
 
+  const loadCatalog = useCallback(async () => {
+    try {
+      const items = await api.get<IndicatorCatalogItem[]>("/api/indicators/catalog");
+      setCatalog(items);
+      setManualCode((prev) => prev || (items[0]?.code ?? ""));
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    }
+  }, []);
+
+  const loadManual = useCallback(async () => {
+    try {
+      setManual(await api.get<ManualIndicator[]>("/api/indicators?source=manual"));
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    }
+  }, []);
+
   useEffect(() => {
     loadDocs();
-  }, [loadDocs]);
+    loadCatalog();
+    loadManual();
+  }, [loadDocs, loadCatalog, loadManual]);
 
   const loadIndicators = useCallback(async (doc: Doc) => {
     setLoadingIndicators(true);
@@ -185,6 +212,38 @@ export default function AnalysisPage() {
       setIndicators((prev) => prev.map((i) => ({ ...i, verification_status: "confirmed" })));
       setSelected({ ...selected, status: "saved" });
       await loadDocs();
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    }
+  };
+
+  const addManual = async () => {
+    if (!manualCode || !manualValue.trim() || !manualDate) {
+      setMessage({ kind: "error", text: "Заполните показатель, значение и дату" });
+      return;
+    }
+    setSavingManual(true);
+    try {
+      await api.post<ManualIndicator>("/api/indicators", {
+        code: manualCode,
+        value: manualValue.trim(),
+        unit: catalog.find((c) => c.code === manualCode)?.unit ?? "",
+        test_date: manualDate,
+      });
+      setMessage({ kind: "info", text: "Показатель добавлен со статусом «Ввёл пользователь»" });
+      setManualValue("");
+      await loadManual();
+    } catch (e) {
+      setMessage({ kind: "error", text: (e as Error).message });
+    } finally {
+      setSavingManual(false);
+    }
+  };
+
+  const removeManual = async (id: number) => {
+    try {
+      await api.del(`/api/indicators/${id}`);
+      await loadManual();
     } catch (e) {
       setMessage({ kind: "error", text: (e as Error).message });
     }
@@ -551,6 +610,90 @@ export default function AnalysisPage() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+      {/* Ручной ввод показателя — FR9 */}
+      <div className="surface mt-6 overflow-hidden">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="font-display font-semibold text-foreground">
+            Ручной ввод показателя
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Добавьте значение вручную — оно попадёт в сводку со статусом «Ввёл пользователь»
+          </p>
+        </div>
+
+        <div className="border-b border-border bg-muted/30 p-5">
+          <div className="grid gap-3 md:grid-cols-4">
+            <select
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value)}
+              aria-label="Показатель"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              {catalog.length === 0 && <option value="">Загрузка…</option>}
+              {catalog.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name} ({c.unit})
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              inputMode="decimal"
+              placeholder="Значение"
+              value={manualValue}
+              onChange={(e) => setManualValue(e.target.value)}
+              aria-label="Значение"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+            <input
+              type="date"
+              value={manualDate}
+              onChange={(e) => setManualDate(e.target.value)}
+              aria-label="Дата анализа"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+            <Button onClick={addManual} disabled={savingManual}>
+              {savingManual ? "Сохранение…" : "Добавить"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="space-y-2 p-5">
+          {manual.length === 0 && (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              Ручных показателей пока нет
+            </p>
+          )}
+          {manual.map((m) => (
+            <div
+              key={m.id}
+              className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-3.5"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <span className="status-chip border-primary/20 bg-primary/10 text-primary">
+                  Ввёл пользователь
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {m.name} — {m.value} {m.unit}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {m.test_date ?? "дата не указана"}
+                    {m.reference_range ? ` · референс ${m.reference_range}` : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => removeManual(m.id)}
+                className="cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                aria-label="Удалить показатель"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
         </div>
       </div>
     </div>

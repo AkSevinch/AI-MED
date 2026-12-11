@@ -45,6 +45,19 @@ var DefaultReference = map[string]string{
 	CodeSodium:           "136–145",
 }
 
+// DefaultUnit — единицы измерения показателей MVP
+var DefaultUnit = map[string]string{
+	CodeTotalCholesterol: "ммоль/л",
+	CodeLDL:              "ммоль/л",
+	CodeHDL:              "ммоль/л",
+	CodeTriglycerides:    "ммоль/л",
+	CodeGlucose:          "ммоль/л",
+	CodeHbA1c:            "%",
+	CodeCreatinine:       "мкмоль/л",
+	CodePotassium:        "ммоль/л",
+	CodeSodium:           "ммоль/л",
+}
+
 // ReferenceFor возвращает указанный в бланке референс, а при его отсутствии —
 // типовой диапазон для этого кода показателя
 func ReferenceFor(code, extracted string) string {

@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+uploads
+bin
+server
+*.test
+*.out
+Dockerfile
+.dockerignore

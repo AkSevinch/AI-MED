@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:5001";
+
+const nextConfig: NextConfig = {
+  output: "standalone",
   devIndicators: false,
   async rewrites() {
     return [
       {
-        source: '/api/:path*',
-        destination: 'http://localhost:5001/api/:path*', // URL бэкенда на Go
+        source: "/api/:path*",
+        destination: `${backendUrl}/api/:path*`,
       },
     ];
   },

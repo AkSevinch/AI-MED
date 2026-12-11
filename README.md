@@ -69,6 +69,29 @@ AI MED собирает разрозненные данные о здоровь�
 - `backend/internal/httpx` helpers для JSON ответов.
 - `design-system/ai-med/MASTER.md` описание визуальных токенов и стиля интерфейса.
 
+## Запуск через Docker
+
+Нужны Docker и Docker Compose. Локальные Go, Node.js, PostgreSQL и poppler не требуются: всё работает внутри контейнеров.
+
+```bash
+cp .env.example .env   # опционально, без .env работают значения по умолчанию
+make up
+```
+
+Откройте `http://localhost:3000`. Frontend проксирует `/api/*` на контейнер `backend`, проверка backend: `http://localhost:5001/api/healthz`.
+
+Полезные команды:
+
+```bash
+make logs     # логи всех сервисов
+make ps       # статус контейнеров
+make restart  # перезапуск
+make down     # остановить и удалить контейнеры
+make clean    # удалить контейнеры, БД и загруженные файлы
+```
+
+Данные PostgreSQL и загруженные оригиналы хранятся в Docker volumes `pgdata` и `uploads` и переживают `make down`. Команда `make clean` удаляет их безвозвратно. Если volume БД был создан с другим паролем, `make clean` пересоздаст его. Реальные ключи ИИ передаются через `.env` и не попадают в git.
+
 ## Запуск локально
 
 Нужны Node.js 18 или новее, Go 1.26, PostgreSQL и `pdftoppm` из состава poppler-utils.

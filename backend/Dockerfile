@@ -15,6 +15,10 @@ RUN apk add --no-cache ca-certificates poppler-utils tzdata \
     && mkdir -p /app/uploads \
     && chown -R appuser:appuser /app
 
+COPY certs/russian_trusted_root_ca.crt /usr/local/share/ca-certificates/russian_trusted_root_ca.crt
+COPY certs/russian_trusted_sub_ca.crt /usr/local/share/ca-certificates/russian_trusted_sub_ca.crt
+RUN update-ca-certificates
+
 WORKDIR /app
 COPY --from=build --chown=appuser:appuser /out/server /app/server
 

@@ -11,7 +11,11 @@ type State =
   | { status: "error"; message: string };
 
 function renderLine(line: string, i: number) {
-  const clean = line.replace(/^#{1,3}\s*/, "").trim();
+  const clean = line
+    .replace(/^#{1,3}\s*/, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .trim();
   const heading =
     /^(Кратко|Отклонения от референса|Что обсудить с врачом|Отклонения|Вопросы врачу)/i.test(
       clean,

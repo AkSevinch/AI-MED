@@ -40,7 +40,7 @@ type Icon = ComponentType<{ className?: string }>;
 
 const FACTS: { icon: Icon; value: string; label: string }[] = [
   { icon: FileText, value: "PDF, JPG, PNG, DOCX", label: "Форматы бланков" },
-  { icon: Sparkles, value: "Mock-ИИ", label: "Работает без ключей" },
+  { icon: Sparkles, value: "GigaChat", label: "Распознавание и обзор" },
   { icon: ClipboardCheck, value: "Ручная проверка", label: "Перед сводкой" },
   { icon: ShieldCheck, value: "Только для вас", label: "Данные привязаны к аккаунту" },
 ];
@@ -54,7 +54,7 @@ const FEATURES: { icon: Icon; title: string; text: string }[] = [
   {
     icon: Sparkles,
     title: "ИИ-распознавание",
-    text: "Показатели извлекаются из бланка. По умолчанию работает демо-режим без сетевых вызовов.",
+    text: "Показатели извлекаются из бланка с помощью GigaChat. Перед сводкой вы проверяете каждое значение.",
   },
   {
     icon: ClipboardCheck,
@@ -121,8 +121,8 @@ const FAQ: { q: string; a: string }[] = [
     a: "PDF, JPG, JPEG, PNG и DOCX. Оригинал файла сохраняется и доступен только вам.",
   },
   {
-    q: "Нужны ли ключи ИИ?",
-    a: "Нет. По умолчанию включён mock-режим: распознавание и ИИ-обзор работают на демо-ответах без сетевых вызовов. Для реального распознавания можно подключить провайдера.",
+    q: "Кто обрабатывает данные?",
+    a: "Распознавание бланков и ИИ-обзор выполняет GigaChat. Ключ доступа хранится на сервере и не передаётся в браузер.",
   },
   {
     q: "Можно ли исправить распознанные показатели?",
@@ -197,7 +197,7 @@ function SummaryPreview() {
             <p className="text-xs text-muted-foreground">Обновлено сегодня</p>
           </div>
           <span className="status-chip border-primary/20 bg-primary/10 text-primary">
-            Демо
+            Пример
           </span>
         </div>
 
@@ -412,7 +412,7 @@ export default function Landing() {
                 className="lp-appear mt-4 text-xs text-muted-foreground"
                 style={delay("0.34s")}
               >
-                Демо-режим включён по умолчанию — ключи ИИ не нужны.
+                Распознавание выполняет GigaChat — показатели попадают в сводку после вашего подтверждения.
               </p>
 
               <ul
@@ -615,8 +615,8 @@ export default function Landing() {
                 Начните собирать свою сводку здоровья
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
-                Регистрация занимает минуту. Демо-режим не требует ключей ИИ, а
-                показатели попадают в сводку только после вашего подтверждения.
+                Регистрация занимает минуту. Показатели попадают в сводку
+                только после вашего подтверждения.
               </p>
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <Button size="lg" asChild className="bg-white text-[#0e7490] hover:bg-white/90">

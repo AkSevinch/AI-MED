@@ -11,7 +11,7 @@ AI MED собирает разрозненные данные о здоровь�
 - Списки диагнозов и лекарств, которые указал пользователь.
 - Домашние измерения: давление, пульс, вес.
 - Загрузка бланков в форматах PDF, JPG, JPEG, PNG и DOCX.
-- Распознавание показателей через ИИ. По умолчанию включен mock-режим без ключей и сетевых вызовов.
+- Распознавание показателей через GigaChat. Mock-режим доступен только для тестов и локальной разработки.
 - Ручная проверка, правка и удаление распознанных показателей.
 - Личная сводка с отклонениями от референса.
 - Короткий ИИ обзор и чат по подтвержденным данным.
@@ -51,7 +51,7 @@ AI MED собирает разрозненные данные о здоровь�
 - Backend: Go 1.26, chi v5, pgx v5.
 - Хранилище: PostgreSQL. Оригиналы загруженных файлов лежат в локальном каталоге `backend/uploads`.
 - Сессии: cookie через `gorilla/sessions`, пароли через bcrypt.
-- ИИ: mock по умолчанию. При наличии ключей можно использовать OpenAI-совместимый API, Gemini или Anthropic.
+- ИИ: GigaChat (распознавание бланков и чат). Mock-режим используется только для тестов и локальной разработки.
 - PDF: страницы растеризуются через poppler `pdftoppm` перед отправкой в vision-модель.
 
 ## Структура проекта
@@ -61,7 +61,7 @@ AI MED собирает разрозненные данные о здоровь�
 - `frontend/lib/api.ts` запросы к backend.
 - `backend/cmd/server/main.go` точка входа сервера.
 - `backend/internal/app` HTTP обработчики и маршруты.
-- `backend/internal/ai` провайдеры ИИ, mock-режим и ограничения на ответы.
+- `backend/internal/ai` провайдер GigaChat, mock-режим для тестов и ограничения на ответы.
 - `backend/internal/db` подключение к PostgreSQL и SQL миграция.
 - `backend/internal/docparse` проверка форматов, чтение DOCX и растеризация PDF.
 - `backend/internal/storage` сохранение оригиналов файлов.
@@ -74,7 +74,8 @@ AI MED собирает разрозненные данные о здоровь�
 Нужны Docker и Docker Compose. Локальные Go, Node.js, PostgreSQL и poppler не требуются: всё работает внутри контейнеров.
 
 ```bash
-cp .env.example .env   # опционально, без .env работают значения по умолчанию
+cp .env.example .env
+# укажите GIGACHAT_AUTH_KEY в .env
 make up
 ```
 
@@ -90,7 +91,7 @@ make down     # остановить и удалить контейнеры
 make clean    # удалить контейнеры, БД и загруженные файлы
 ```
 
-Данные PostgreSQL и загруженные оригиналы хранятся в Docker volumes `pgdata` и `uploads` и переживают `make down`. Команда `make clean` удаляет их безвозвратно. Если volume БД был создан с другим паролем, `make clean` пересоздаст его. Реальные ключи ИИ передаются через `.env` и не попадают в git.
+Данные PostgreSQL и загруженные оригиналы хранятся в Docker volumes `pgdata` и `uploads` и переживают `make down`. Команда `make clean` удаляет их безвозвратно. Если volume БД был создан с другим паролем, `make clean` пересоздаст его. Ключ GigaChat передаётся через `.env` и не попадает в git. В образ backend уже установлены сертификаты Минцифры (`backend/certs`), необходимые для TLS-соединения с GigaChat.
 
 ## Запуск локально
 
@@ -124,9 +125,11 @@ npm run dev
 curl http://localhost:5001/api/healthz
 ```
 
-Ожидаемый ответ содержит `status: ok` и имя текущего ИИ провайдера. По умолчанию это `mock`, ключи API не нужны.
+Ожидаемый ответ содержит `status: ok` и имя текущего ИИ провайдера. При настроенном ключе это `gigachat`. Если ключ не задан, сервис запустится, но OCR будет недоступен.
 
-Для реального распознавания задайте `AI_PROVIDER=openrouter`, `gemini` или `anthropic` и добавьте нужный ключ в `.env`. Без ключей сервис работает в демо-режиме.
+Для распознавания задайте `AI_PROVIDER=gigachat` и `GIGACHAT_AUTH_KEY` в `.env`. Ключ — это `base64(client_id:client_secret)` из личного кабинета GigaChat. Для ключа из физического лица используется scope `GIGACHAT_API_PERS`; для юридического лица нужен соответствующий B2B/CORP scope. Mock-режим (`AI_PROVIDER=mock`) предназначен только для тестов.
+
+В Docker-образ сертификаты Минцифры уже добавлены. При локальном запуске установите их в системное хранилище или задайте `SSL_CERT_FILE=certs/russian_trusted_ca_bundle.pem` (из каталога `backend`).
 
 ## Переменные окружения
 
@@ -138,14 +141,15 @@ curl http://localhost:5001/api/healthz
 | `PORT` | Порт backend, по умолчанию 5001 |
 | `CORS_ORIGINS` | Разрешенные адреса frontend |
 | `UPLOAD_DIR` | Каталог для оригиналов файлов |
-| `AI_PROVIDER` | `mock`, `openrouter`, `gemini` или `anthropic` |
-| `OPENAI_API_KEY` или `OPENROUTER_API_KEY` | Ключ OpenAI-совместимого API |
-| `OPENAI_BASE_URL` | Базовый адрес OpenAI-совместимого API |
-| `OPENAI_MODEL` | Список моделей через запятую |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Настройки Gemini |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Настройки Anthropic |
+| `AI_PROVIDER` | `gigachat` (основной) или `mock` (только для тестов) |
+| `GIGACHAT_AUTH_KEY` | `base64(client_id:client_secret)` из личного кабинета GigaChat |
+| `GIGACHAT_SCOPE` | `GIGACHAT_API_PERS`, `GIGACHAT_API_B2B` или `GIGACHAT_API_CORP` |
+| `GIGACHAT_MODEL` | Модель GigaChat, по умолчанию `GigaChat-2-Max` |
+| `GIGACHAT_BASE_URL` | Базовый адрес API, по умолчанию `https://api.giga.chat/v1` |
+| `GIGACHAT_AUTH_URL` | OAuth endpoint, по умолчанию `https://ngw.devices.sberbank.ru:9443/api/v2/oauth` |
+| `GIGACHAT_TIMEOUT_SECONDS` | Таймаут OCR-запроса, по умолчанию 180 секунд |
 
-Файл `.env` в git не хранится. Шаблон лежит в `backend/.env.example`.
+Файл `.env` в git не хранится. Шаблоны лежат в корневом `.env.example` и `backend/.env.example`.
 
 ## API
 
@@ -200,9 +204,11 @@ curl http://localhost:5001/api/healthz
 
 ```bash
 cd backend
+gofmt -l .
 go vet ./...
+go test ./...
 
 cd frontend
-npm run lint
+npx tsc --noEmit
 npm run build
 ```

@@ -224,8 +224,8 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		}
 		content = ai.Content{Text: text, Filename: header.Filename}
 	} else if format.MIME == "application/pdf" {
-		// OpenAI-совместимые провайдеры не принимают PDF напрямую —
-		// растеризуем страницы в PNG и отправляем как изображения
+		// GigaChat принимает изображения страниц, поэтому PDF
+		// растеризуется в PNG перед отправкой
 		pages, perr := docparse.RasterizePDF(raw)
 		if perr != nil {
 			a.markFailed(r.Context(), docID, id)
@@ -245,7 +245,11 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		content = ai.Content{FileBytes: raw, MIME: format.MIME, Filename: header.Filename}
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	timeout := a.cfg.GigaChat.Timeout
+	if timeout <= 0 {
+		timeout = 180 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 
 	result, extractErr := a.ai.Extract(ctx, content)

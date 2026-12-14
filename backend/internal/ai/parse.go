@@ -59,3 +59,21 @@ func firstNonEmptyList(lists ...[]ExtractedIndicator) []ExtractedIndicator {
 	}
 	return nil
 }
+
+// extractJSON достаёт первый JSON-объект из ответа
+func extractJSON(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.Index(s, "```"); i >= 0 {
+		s = s[i+3:]
+		s = strings.TrimPrefix(s, "json")
+		if j := strings.Index(s, "```"); j >= 0 {
+			s = s[:j]
+		}
+	}
+	if i := strings.Index(s, "{"); i >= 0 {
+		if j := strings.LastIndex(s, "}"); j > i {
+			return s[i : j+1]
+		}
+	}
+	return s
+}

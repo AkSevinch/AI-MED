@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config — вся конфигурация, читаемая из переменных окружения
@@ -15,18 +16,19 @@ type Config struct {
 	UploadDir     string
 
 	AIProvider string
-	Gemini     ProviderConfig
-	Anthropic  ProviderConfig
-	OpenAI     ProviderConfig
+	GigaChat   GigaChatConfig
 
 	CORSOrigins []string
 }
 
-// ProviderConfig описывает одного провайдера ИИ
-type ProviderConfig struct {
-	APIKey  string
+// GigaChatConfig описывает подключение к GigaChat
+type GigaChatConfig struct {
+	AuthKey string
+	Scope   string
 	Model   string
-	BaseURL string // только для OpenAI-совместимых провайдеров
+	BaseURL string
+	AuthURL string
+	Timeout time.Duration
 }
 
 func env(key, def string) string {
@@ -34,16 +36,6 @@ func env(key, def string) string {
 		return v
 	}
 	return def
-}
-
-// firstNonEmpty возвращает первое непустое значение
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
 }
 
 // Load читает конфигурацию из окружения с dev-значениями по умолчанию
@@ -74,19 +66,14 @@ func Load() (*Config, error) {
 		DatabaseURL:   dsn,
 		SessionSecret: env("SECRET_KEY", "dev-secret-key-change-me"),
 		UploadDir:     env("UPLOAD_DIR", "uploads"),
-		AIProvider:    strings.ToLower(env("AI_PROVIDER", "mock")),
-		Gemini: ProviderConfig{
-			APIKey: os.Getenv("GEMINI_API_KEY"),
-			Model:  env("GEMINI_MODEL", "gemini-3.8-flash"),
-		},
-		Anthropic: ProviderConfig{
-			APIKey: os.Getenv("ANTHROPIC_API_KEY"),
-			Model:  env("ANTHROPIC_MODEL", "claude-3-7-sonnet-latest"),
-		},
-		OpenAI: ProviderConfig{
-			APIKey:  firstNonEmpty(os.Getenv("OPENAI_API_KEY"), os.Getenv("OPENROUTER_API_KEY")),
-			Model:   env("OPENAI_MODEL", "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,dots-studio/dots-3-note-preview:free,google/gemma-4-31b-it:free"),
-			BaseURL: env("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
+		AIProvider:    strings.ToLower(env("AI_PROVIDER", "gigachat")),
+		GigaChat: GigaChatConfig{
+			AuthKey: env("GIGACHAT_AUTH_KEY", ""),
+			Scope:   env("GIGACHAT_SCOPE", "GIGACHAT_API_PERS"),
+			Model:   env("GIGACHAT_MODEL", "GigaChat-2-Max"),
+			BaseURL: env("GIGACHAT_BASE_URL", "https://api.giga.chat/v1"),
+			AuthURL: env("GIGACHAT_AUTH_URL", "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"),
+			Timeout: time.Duration(AtoiDefault("GIGACHAT_TIMEOUT_SECONDS", 180)) * time.Second,
 		},
 		CORSOrigins: splitOrigins(env("CORS_ORIGINS",
 			"http://localhost:3000,http://127.0.0.1:3000")),

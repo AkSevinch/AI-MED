@@ -42,14 +42,13 @@ func main() {
 	}
 
 	provider := ai.New(ai.Options{
-		Provider:       cfg.AIProvider,
-		GeminiKey:      cfg.Gemini.APIKey,
-		GeminiModel:    cfg.Gemini.Model,
-		AnthropicKey:   cfg.Anthropic.APIKey,
-		AnthropicModel: cfg.Anthropic.Model,
-		OpenAIKey:      cfg.OpenAI.APIKey,
-		OpenAIModel:    cfg.OpenAI.Model,
-		OpenAIBaseURL:  cfg.OpenAI.BaseURL,
+		Provider:        cfg.AIProvider,
+		GigaChatKey:     cfg.GigaChat.AuthKey,
+		GigaChatScope:   cfg.GigaChat.Scope,
+		GigaChatModel:   cfg.GigaChat.Model,
+		GigaChatBaseURL: cfg.GigaChat.BaseURL,
+		GigaChatAuthURL: cfg.GigaChat.AuthURL,
+		GigaChatTimeout: cfg.GigaChat.Timeout,
 	})
 
 	a := app.New(cfg, database, store, provider)

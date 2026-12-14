@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -102,12 +103,13 @@ func classifyDeviation(value, ref string) string {
 // --- контекст пациента ---
 
 type patientContext struct {
-	Profile      questionnaire
-	Diagnoses    []map[string]any
-	Medications  []map[string]any
-	Measurements []map[string]any
-	Indicators   []indicatorView
-	HasAny       bool
+	Profile           questionnaire
+	Diagnoses         []map[string]any
+	Medications       []map[string]any
+	Measurements      []map[string]any
+	Indicators        []indicatorView
+	PendingIndicators int
+	HasAny            bool
 }
 
 func (p *patientContext) abnormal() []indicatorView {
@@ -219,6 +221,13 @@ func (a *App) buildPatientContext(ctx context.Context, userID int) (*patientCont
 		rows.Close()
 	}
 
+	if err := a.db.Pool.QueryRow(ctx,
+		`SELECT count(*) FROM lab_indicators
+		 WHERE user_id=$1 AND verification_status='needs_review'`, userID).
+		Scan(&pc.PendingIndicators); err != nil {
+		pc.PendingIndicators = 0
+	}
+
 	pc.HasAny = len(pc.Indicators) > 0 || len(pc.Measurements) > 0 ||
 		len(pc.Diagnoses) > 0 || len(pc.Medications) > 0 ||
 		pc.Profile.Sex != "" || pc.Profile.BirthDate != "" ||
@@ -295,6 +304,62 @@ func (p *patientContext) contextText() string {
 
 	if b.Len() == 0 {
 		return "Данных в сводке пока нет."
+	}
+	return b.String()
+}
+
+func (p *patientContext) fallbackOverview() string {
+	var b strings.Builder
+
+	b.WriteString("Кратко\n")
+	switch {
+	case len(p.Indicators) > 0:
+		lastDate := ""
+		for _, ind := range p.Indicators {
+			if ind.TestDate != "" {
+				lastDate = ind.TestDate
+				break
+			}
+		}
+		if lastDate != "" {
+			fmt.Fprintf(&b, "В сводке %d подтверждённых показателей, последнее исследование — %s.\n",
+				len(p.Indicators), lastDate)
+		} else {
+			fmt.Fprintf(&b, "В сводке %d подтверждённых показателей.\n", len(p.Indicators))
+		}
+	case len(p.Measurements) > 0:
+		fmt.Fprintf(&b, "В сводке %d измерений; подтверждённых лабораторных показателей пока нет.\n",
+			len(p.Measurements))
+	default:
+		b.WriteString("В сводке пока нет подтверждённых лабораторных показателей.\n")
+	}
+
+	b.WriteString("\nОтклонения от референса\n")
+	abnormal := p.abnormal()
+	if len(abnormal) == 0 {
+		b.WriteString("Показателей вне референса нет.\n")
+	} else {
+		for _, ind := range abnormal {
+			fmt.Fprintf(&b, "- %s: %s %s", ind.Name, ind.Value, ind.Unit)
+			if ind.ReferenceRange != "" {
+				fmt.Fprintf(&b, " (реф. %s)", ind.ReferenceRange)
+			}
+			if ind.TestDate != "" {
+				fmt.Fprintf(&b, ", %s", ind.TestDate)
+			}
+			fmt.Fprintf(&b, " — %s\n", deviationLabel(ind.Deviation))
+		}
+	}
+
+	b.WriteString("\nЧто обсудить с врачом\n")
+	if len(abnormal) == 0 {
+		b.WriteString("- Как часто повторять лабораторные анализы и какие показатели контролировать.\n")
+		b.WriteString("- Нужны ли дополнительные обследования с учётом ваших данных.\n")
+	} else {
+		for _, ind := range abnormal {
+			fmt.Fprintf(&b, "- Стоит ли перепроверить показатель «%s» и как часто его контролировать.\n", ind.Name)
+		}
+		b.WriteString("- Какие изменения образа жизни будут уместны при таких значениях.\n")
 	}
 	return b.String()
 }
@@ -376,8 +441,12 @@ func (a *App) postOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !pc.HasAny {
+		text := "Пока недостаточно данных для обзора. Загрузите анализы или заполните анкету и измерения."
+		if pc.PendingIndicators > 0 {
+			text = fmt.Sprintf("Неподтверждённых показателей: %d. Подтвердите их в разделе «Анализы», чтобы они попали в обзор.", pc.PendingIndicators)
+		}
 		httpx.JSON(w, http.StatusOK, map[string]any{
-			"text":         "Пока недостаточно данных для обзора. Загрузите анализы или заполните анкету и измерения.",
+			"text":         text,
 			"generated_at": time.Now().Format(time.RFC3339),
 			"empty":        true,
 		})
@@ -392,8 +461,13 @@ func (a *App) postOverview(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusServiceUnavailable, "AI недоступен: "+err.Error())
 		return
 	}
+	text := ai.CheckOverviewAnswer(answer)
+	if text == ai.SafeChatFallback {
+		log.Printf("overview guardrail triggered for user %d", userIDFrom(r))
+		text = pc.fallbackOverview()
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
-		"text":         ai.CheckOverviewAnswer(answer),
+		"text":         text,
 		"generated_at": time.Now().Format(time.RFC3339),
 		"empty":        false,
 	})

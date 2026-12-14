@@ -63,7 +63,7 @@ const OverviewSystemPrompt = `Ты — модуль подготовки к ви
 
 // CheckOverviewAnswer возвращает безопасную замену при нарушении правил
 func CheckOverviewAnswer(answer string) string {
-	if prohibitedChat.MatchString(answer) {
+	if ContainsProhibitedAdvice(answer) {
 		return SafeChatFallback
 	}
 	return answer
@@ -138,17 +138,60 @@ func ApplyExtractionGuardrails(res *ExtractionResult) *ExtractionResult {
 	return out
 }
 
-var prohibitedChat = regexp.MustCompile(`(?i)(дозиров|принимайте|назнач|пропиш|отмени|замените препарат|мг в сутки|таблетк|инъекц|рекомендуется принимать|следует принимать|рекомендую принимать|увеличьте дозу|уменьшите дозу|снизьте дозу)`)
+var (
+	directPrescription = regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(принимайте|принимать|пейте|выпейте|колйте|вводите|назначаю|назначайте|назначить|пропишу|пропишите|прописываю|отменяю|отменяйте|отменить|замените\s+препарат|увеличьте\s+дозу|уменьшите\s+дозу|снизьте\s+дозу|скорректируйте\s+дозу|начать\s+(?:принимать|приём|прием)|прекратить\s+(?:приём|прием|принимать))`)
+	doseRegimen        = regexp.MustCompile(`(?i)\d+(?:[.,]\d+)?\s*(?:мг|мкг|ме|ед)\s*(?:/|в)\s*(?:сут|сутки|день|дня)`)
+	doseValue          = regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(?:дозировк[а-яё]*|доза|дозу|дозе)\s*[:—–-]?\s*\d`)
+	safeAdviceContext  = regexp.MustCompile(`(?i)(обсуд|спрос|уточн|стоит\s+ли|можно\s+ли|нужно\s+ли|следует\s+ли|рекомендуется\s+ли|принимать\s+ли|назначить\s+ли|вопрос|не\s+(?:назнача|принима|отмен|пропис|замен|увелич|уменьш|сниз|ввод|кол|пей)|нельзя|запрещ|не\s+рекоменд|не\s+следует|не\s+нужно|не\s+(?:могу|может|можно|должен|должна|должно|стоит))`)
+)
 
 // SafeChatFallback возвращается при нарушении правил безопасности
 const SafeChatFallback = "Я не могу назначать или отменять лечение, ставить диагноз или указывать дозировки. " +
 	"Я могу помочь понять ваши подтверждённые данные сводки. При тревожных симптомах, пожалуйста, " +
 	"немедленно обратитесь за медицинской помощью (103/112)."
 
+// ContainsProhibitedAdvice сообщает, содержит ли ответ прямые врачебные предписания
+func ContainsProhibitedAdvice(answer string) bool {
+	for _, sentence := range adviceSentences(answer) {
+		if strings.TrimSpace(sentence) == "" {
+			continue
+		}
+		if safeAdviceContext.MatchString(sentence) {
+			continue
+		}
+		if directPrescription.MatchString(sentence) || doseRegimen.MatchString(sentence) || doseValue.MatchString(sentence) {
+			return true
+		}
+	}
+	return false
+}
+
+func adviceSentences(s string) []string {
+	var out []string
+	start := 0
+	for i, r := range s {
+		if r != '\n' && r != '.' && r != '!' && r != '?' && r != ';' {
+			continue
+		}
+		if r == '.' && i > 0 && i+1 < len(s) &&
+			s[i-1] >= '0' && s[i-1] <= '9' && s[i+1] >= '0' && s[i+1] <= '9' {
+			continue
+		}
+		if chunk := strings.TrimSpace(s[start:i]); chunk != "" {
+			out = append(out, chunk)
+		}
+		start = i + 1
+	}
+	if chunk := strings.TrimSpace(s[start:]); chunk != "" {
+		out = append(out, chunk)
+	}
+	return out
+}
+
 // CheckChatAnswer возвращает безопасную замену при нарушении правил
 // иначе исходный ответ
 func CheckChatAnswer(answer string) string {
-	if prohibitedChat.MatchString(answer) {
+	if ContainsProhibitedAdvice(answer) {
 		return SafeChatFallback
 	}
 	return answer

@@ -18,7 +18,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     try {
       localStorage.setItem(STORAGE_KEY, next ? "dark" : "light");
     } catch {
-      // локальное хранилище недоступно — тема применится только на сессию
+      // локальное хранилище недоступно: тема применится только на сессию
     }
     setDark(next);
   };
@@ -30,7 +30,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
       title={dark ? "Светлая тема" : "Тёмная тема"}
       className={
-        "inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground " +
+        "well inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:text-primary " +
         className
       }
     >

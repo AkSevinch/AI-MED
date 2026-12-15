@@ -18,7 +18,6 @@ import {
   FlaskConical,
   HeartPulse,
   UserRound,
-  ShieldCheck,
   LogOut,
 } from "lucide-react";
 import { useAuth } from "@/components/custom/AuthGate";
@@ -32,17 +31,13 @@ const NAV = [
 
 function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--primary)" />
-      <path
-        d="M9 16h3.2l1.9-5 3.4 10 2-6.2 1.4 1.2H23"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img
+      src="/brand/aivita/icon.png"
+      alt=""
+      width={40}
+      height={40}
+      className={className}
+    />
   );
 }
 
@@ -62,19 +57,19 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border">
+    <Sidebar className="sidebar-ikat border-r border-sidebar-border/70">
       <SidebarHeader className="p-3">
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-sidebar-accent/60"
+          className="flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-white/5"
         >
-          <BrandMark className="h-9 w-9 flex-shrink-0" />
+          <BrandMark className="h-10 w-10 flex-shrink-0 rounded-[13px]" />
           <div className="leading-tight">
-            <p className="font-display font-semibold text-[0.95rem] text-sidebar-foreground">
+            <p className="font-display text-[0.95rem] font-black tracking-[0.16em] text-sidebar-foreground">
               AI MED
             </p>
-            <p className="text-xs text-muted-foreground">
-              Сводка здоровья
+            <p className="text-xs text-sidebar-foreground/55">
+              агент здоровья
             </p>
           </div>
         </Link>
@@ -82,7 +77,7 @@ export function AppSidebar() {
 
       <SidebarContent className="px-2">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[0.7rem] font-semibold uppercase tracking-wider text-muted-foreground">
+          <SidebarGroupLabel className="text-[0.68rem] font-black uppercase tracking-[0.16em] text-sidebar-foreground/45">
             Навигация
           </SidebarGroupLabel>
           <SidebarMenu>
@@ -96,8 +91,8 @@ export function AppSidebar() {
                     isActive={active}
                     className={
                       active
-                        ? "relative bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-primary"
-                        : "text-sidebar-foreground hover:bg-sidebar-accent/60"
+                        ? "h-10 rounded-full bg-[#a86a72] px-3 font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.2)] hover:bg-[#b8757d] hover:text-white data-[active=true]:bg-[#a86a72] data-[active=true]:text-white data-[active=true]:font-extrabold"
+                        : "h-10 rounded-full px-3 text-sidebar-foreground/82 hover:bg-white/7 hover:text-white"
                     }
                   >
                     <Link href={item.href}>
@@ -110,32 +105,18 @@ export function AppSidebar() {
             })}
           </SidebarMenu>
         </SidebarGroup>
-
-        <SidebarGroup className="mt-2">
-          <div className="rounded-xl border border-primary/15 bg-primary/5 p-3.5">
-            <div className="mb-1.5 flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" />
-              <p className="text-sm font-semibold text-primary">
-                Безопасность
-              </p>
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              В сводку попадают только значения, которые вы подтвердили вручную.
-            </p>
-          </div>
-        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="p-3">
-        <div className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3">
-          <p className="truncate text-xs font-medium text-sidebar-foreground">
+        <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.045] p-3">
+          <p className="truncate text-xs font-bold text-sidebar-foreground">
             {me?.email ?? "Гость"}
           </p>
-          <p className="text-[0.7rem] text-muted-foreground">Пациент</p>
+          <p className="text-[0.7rem] text-sidebar-foreground/50">Пациент</p>
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sidebar-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-destructive/30 hover:text-destructive"
+            className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-3 py-2 text-xs font-bold text-sidebar-foreground/70 transition-colors duration-200 hover:border-[#d69aa0]/40 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             Выйти

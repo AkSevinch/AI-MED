@@ -108,24 +108,22 @@ const REC_STATUS: Record<string, string> = {
 };
 
 const FIELD_CLASS =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-11 w-full rounded-2xl bg-[#f0e8de]/70 px-3 text-sm font-medium text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] transition-colors placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]";
 
 export default function ProfilePage() {
   const [tab, setTab] = useState<TabId>("questionnaire");
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
+    <div className="app-page app-page-narrow">
       <div className="mb-8">
-        <p className="mb-1 text-sm font-medium text-primary">Личный кабинет</p>
-        <h1 className="font-display text-3xl font-semibold text-foreground">
-          Профиль здоровья
+        <h1 className="app-title">
+          Профиль{" "}
+          <span className="serif-accent serif-accent-green">здоровья</span>
         </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Данные, из которых формируется ваша единая сводка здоровья.
-        </p>
+        <p className="app-subtitle">Данные для вашей сводки.</p>
       </div>
 
-      <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
+      <div className="hide-scrollbar mb-6 flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#ebe2d6]/80 p-1.5 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.05]">
         {TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -133,10 +131,10 @@ export default function ProfilePage() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200 ${
+              className={`flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold transition-colors duration-200 ${
                 active
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-[#A86A72] text-white shadow-[0_6px_16px_-10px_rgba(42,37,64,.9)]"
+                  : "text-muted-foreground hover:bg-white/55 hover:text-foreground dark:hover:bg-white/[0.07]"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -163,19 +161,21 @@ function SectionCard({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }) {
   return (
     <div className="surface overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-border px-6 py-4">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="flex items-center gap-3 border-b border-border/50 px-6 py-4">
+        <span className="well flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <Icon className="h-[18px] w-[18px]" />
         </span>
         <div>
-          <h2 className="font-display font-semibold text-foreground">{title}</h2>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
+          <h2 className="font-display text-lg font-black tracking-[-0.02em] text-foreground">{title}</h2>
+          {subtitle && (
+            <p className="text-xs font-bold text-muted-foreground">{subtitle}</p>
+          )}
         </div>
       </div>
       <div className="p-6">{children}</div>
@@ -186,7 +186,7 @@ function SectionCard({
 function ErrorNote({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+    <p className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm font-bold text-destructive">
       {message}
     </p>
   );
@@ -194,7 +194,7 @@ function ErrorNote({ message }: { message: string }) {
 
 function EmptyNote({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
+    <div className="rounded-2xl border border-dashed border-border/70 py-8 text-center text-sm font-bold text-muted-foreground">
       {text}
     </div>
   );
@@ -202,7 +202,7 @@ function EmptyNote({ text }: { text: string }) {
 
 function AddPanel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-6 space-y-4 rounded-xl border border-border bg-muted/40 p-4">
+    <div className="mb-6 space-y-4 rounded-2xl bg-[#f0e8de]/60 p-4 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.04]">
       {children}
     </div>
   );
@@ -250,11 +250,10 @@ function QuestionnaireSection() {
   return (
     <SectionCard
       title="Анкета контекста"
-      subtitle="Общая информация о вашем здоровье"
       icon={ClipboardList}
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Загрузка…</p>
+        <p className="text-sm font-bold text-muted-foreground">Загрузка…</p>
       ) : (
         <>
           <div className="grid gap-5 md:grid-cols-3">
@@ -312,7 +311,7 @@ function QuestionnaireSection() {
                   rows={2}
                   value={form[key]}
                   onChange={(e) => set({ [key]: e.target.value } as Partial<Questionnaire>)}
-                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="w-full resize-none rounded-2xl bg-[#f0e8de]/70 px-3 py-2.5 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
                 />
               </div>
             ))}
@@ -382,7 +381,6 @@ function DiagnosesSection() {
   return (
     <SectionCard
       title="Диагнозы"
-      subtitle="Диагнозы, установленные вашим врачом"
       icon={Stethoscope}
     >
       <AddPanel>
@@ -412,14 +410,14 @@ function DiagnosesSection() {
         {items.map((d) => (
           <div
             key={d.id}
-            className="flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-4"
+            className="flex items-start justify-between gap-4 rounded-2xl bg-white/45 p-4 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.04]"
           >
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <span className="well mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
                 <Stethoscope className="h-4 w-4 text-primary" />
               </span>
               <div>
-                <h3 className="font-medium text-foreground">{d.name}</h3>
+                <h3 className="font-extrabold text-foreground">{d.name}</h3>
                 {d.comment && (
                   <p className="mt-0.5 text-sm text-muted-foreground">{d.comment}</p>
                 )}
@@ -496,7 +494,6 @@ function MedicationsSection() {
   return (
     <SectionCard
       title="Лекарства"
-      subtitle="Что вы принимаете — для контекста сводки"
       icon={Pill}
     >
       <AddPanel>
@@ -541,15 +538,15 @@ function MedicationsSection() {
         {items.map((m) => (
           <div
             key={m.id}
-            className="flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-4"
+            className="flex items-start justify-between gap-4 rounded-2xl bg-white/45 p-4 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.04]"
           >
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <span className="well mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
                 <Pill className="h-4 w-4 text-primary" />
               </span>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-medium text-foreground">{m.name}</h3>
+                  <h3 className="font-extrabold text-foreground">{m.name}</h3>
                   <span className="status-chip border-primary/20 bg-primary/10 text-primary">
                     {MED_STATUS[m.status] ?? m.status}
                   </span>
@@ -646,7 +643,7 @@ function MeasurementsSection() {
   };
 
   return (
-    <SectionCard title="Измерения" subtitle="Давление, пульс и вес" icon={Activity}>
+    <SectionCard title="Измерения" icon={Activity}>
       <AddPanel>
         <div className="grid gap-3 md:grid-cols-2">
           <select
@@ -721,17 +718,17 @@ function MeasurementsSection() {
         {items.map((m) => (
           <div
             key={m.id}
-            className="flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-4"
+            className="flex items-start justify-between gap-4 rounded-2xl bg-white/45 p-4 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.04]"
           >
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-success/10">
+              <span className="well mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-success/10">
                 <FileText className="h-4 w-4 text-success" />
               </span>
               <div>
-                <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <h3 className="text-[0.68rem] font-black uppercase tracking-[0.12em] text-muted-foreground">
                   {KIND_LABEL[m.kind] ?? m.kind}
                 </h3>
-                <p className="mt-0.5 font-display text-lg font-semibold text-foreground">
+                <p className="mt-0.5 font-display text-xl font-black text-foreground">
                   {format(m)}
                 </p>
                 <div className="mt-0.5 flex items-center gap-1.5">
@@ -836,7 +833,6 @@ function RecommendationsSection() {
   return (
     <SectionCard
       title="Рекомендации врача"
-      subtitle="Назначения, специальность и контрольные даты"
       icon={ClipboardCheck}
     >
       <AddPanel>
@@ -846,7 +842,7 @@ function RecommendationsSection() {
             placeholder="Текст рекомендации"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="w-full resize-none rounded-2xl bg-[#f0e8de]/70 px-3 py-2.5 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
           />
           <div className="grid gap-3 md:grid-cols-3">
             <Input
@@ -882,7 +878,7 @@ function RecommendationsSection() {
         <EmptyNote text="Рекомендаций пока нет" />
       ) : (
         <Table>
-          <TableHeader className="bg-muted/40">
+          <TableHeader className="bg-[#f0e8de]/60 dark:bg-white/[0.04]">
             <TableRow className="hover:bg-transparent">
               <TableHead>Рекомендация</TableHead>
               <TableHead className="w-[110px]">Дата</TableHead>
@@ -902,9 +898,9 @@ function RecommendationsSection() {
                   {rec.recommendation_date}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {rec.specialty || "—"}
+                  {rec.specialty || "Не указано"}
                 </TableCell>
-                <TableCell className="text-sm">{rec.control_date ?? "—"}</TableCell>
+                <TableCell className="text-sm">{rec.control_date ?? "Не указано"}</TableCell>
                 <TableCell>
                   <button
                     onClick={() => changeStatus(rec)}

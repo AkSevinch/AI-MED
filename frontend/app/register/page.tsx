@@ -11,9 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const POINTS = [
-  "Бесплатный аккаунт для ведения личной сводки здоровья.",
-  "Загружайте бланки анализов в форматах PDF, фото или DOCX.",
-  "Вы контролируете, какие значения попадут в сводку.",
+  "Личная сводка здоровья.",
+  "Вы решаете, какие значения подтвердить.",
 ];
 
 export default function RegisterPage() {
@@ -50,17 +49,14 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      title="Начните вести единую сводку здоровья"
-      subtitle="Создание аккаунта"
+      title="Начните вести сводку здоровья"
+      subtitle="Регистрация"
       points={POINTS}
     >
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-semibold text-foreground">
+        <h1 className="font-display text-3xl font-black tracking-[-0.03em] text-foreground">
           Регистрация
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Создайте аккаунт для ведения своей сводки здоровья
-        </p>
       </div>
 
       <form onSubmit={submit} className="space-y-5">
@@ -102,7 +98,7 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm font-bold text-destructive">
             {error}
           </p>
         )}
@@ -114,7 +110,7 @@ export default function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Уже есть аккаунт?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="font-extrabold text-primary hover:underline">
           Войти
         </Link>
       </p>

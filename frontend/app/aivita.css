@@ -1,0 +1,466 @@
+/* ==========================================================================
+   AI MED: AIVITA-inspired soft 3D system
+   Warm ceramic surfaces, recessed wells, navy ikat panels, silk ribbon.
+   ========================================================================== */
+
+:root {
+  --tile-hi: #fcfbf8;
+  --tile-lo: #f2eee6;
+  --well-hi: #e5dfd5;
+  --well-lo: #f5f1eb;
+  --ceramic-ring: rgba(150, 134, 116, 0.18);
+  --ceramic-line: rgba(150, 134, 116, 0.24);
+  --panel-text: #fcfbf8;
+  --serif-ink: #a86a72;
+  --serif-sky: #5d92c4;
+  --serif-green: #3f7f50;
+}
+
+.dark {
+  --tile-hi: #262145;
+  --tile-lo: #1d1935;
+  --well-hi: #141126;
+  --well-lo: #262142;
+  --ceramic-ring: rgba(255, 255, 255, 0.1);
+  --ceramic-line: rgba(255, 255, 255, 0.14);
+  --panel-text: #f6f1e8;
+  --serif-ink: #f0c2c7;
+  --serif-sky: #9ac7ed;
+  --serif-green: #a6d5ae;
+}
+
+/* --------------------------------------------------------------------------
+   Silk ribbon
+   -------------------------------------------------------------------------- */
+.silk-ribbon-top,
+.silk-ribbon-bottom {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.silk-ribbon-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 7px;
+  z-index: 80;
+}
+
+.silk-ribbon-bottom {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 8px;
+  z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Grain
+   -------------------------------------------------------------------------- */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background-image: var(--grain);
+  background-size: 140px;
+  opacity: 0.11;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Ceramic surfaces
+   -------------------------------------------------------------------------- */
+.tile,
+.surface {
+  border: 1px solid transparent;
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(176deg, var(--tile-hi), var(--tile-lo)) padding-box,
+    linear-gradient(180deg, rgba(var(--lit), 0.62), rgba(var(--lit), 0.1) 46%, rgba(var(--shd), 0.24)) border-box;
+  box-shadow:
+    0 0 0 1px var(--ceramic-ring),
+    inset 0 1px 0 rgba(var(--lit), 0.7),
+    inset 0 -1px 0 rgba(var(--shd), 0.08);
+  color: var(--ink);
+}
+
+.dark .tile,
+.dark .surface {
+  box-shadow:
+    0 0 0 1px var(--ceramic-ring),
+    inset 0 1px 0 rgba(var(--lit), 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.tile-flat {
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--ceramic-ring);
+}
+
+.panel {
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  color: var(--panel-text);
+  background:
+    radial-gradient(130% 120% at 50% 36%, rgba(var(--lit), 0.06), transparent 48%, rgba(var(--navy-sh), 0.24)),
+    linear-gradient(176deg, var(--navy-lt), var(--navy) 58%, var(--navy-dk)) padding-box;
+  box-shadow:
+    inset 0 10px 18px -11px rgba(var(--navy-sh), 0.34),
+    inset 0 -7px 14px -12px rgba(var(--navy-sh), 0.2),
+    0 0 0 1px rgba(var(--navy-sh), 0.26);
+}
+
+.panel .eyebrow {
+  color: var(--clay-lt);
+}
+
+.panel h1,
+.panel h2,
+.panel h3 {
+  color: #fff;
+}
+
+.panel p {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.well,
+.surface-well {
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(176deg, var(--well-hi), var(--well-lo)) padding-box,
+    linear-gradient(180deg, rgba(var(--shd), 0.3), rgba(var(--lit), 0.55)) border-box;
+  box-shadow:
+    inset 0 5px 11px -3px rgba(var(--shd), 0.22),
+    inset 0 -4px 9px -4px rgba(var(--lit), 0.62);
+  color: var(--ink);
+}
+
+.dark .well,
+.dark .surface-well {
+  box-shadow:
+    inset 0 5px 12px -3px rgba(0, 0, 0, 0.4),
+    inset 0 -4px 9px -4px rgba(var(--lit), 0.08);
+}
+
+.surface {
+  background:
+    linear-gradient(176deg, var(--tile-hi), var(--tile-lo)) padding-box,
+    linear-gradient(180deg, rgba(var(--lit), 0.62), rgba(var(--lit), 0.1) 46%, rgba(var(--shd), 0.24)) border-box;
+}
+
+.surface h2,
+.surface h3 {
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Navy ikat panel
+   -------------------------------------------------------------------------- */
+.ikat-night {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(900px 500px at 20% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(176deg, #221e3e, #17142e) !important;
+}
+
+.ikat-night::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 68%;
+  background: url("/brand/aivita/khan-atlas.jpg") right 60% / cover no-repeat;
+  filter: brightness(1.22) saturate(1.08);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.45) 35%, #000 72%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.45) 35%, #000 72%);
+  opacity: 0.9;
+}
+
+.ikat-night::after {
+  content: none;
+}
+
+/* --------------------------------------------------------------------------
+   Typography accents
+   -------------------------------------------------------------------------- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--serif-ink);
+  letter-spacing: 0;
+}
+
+.serif-accent-on-clay {
+  color: #fff;
+}
+
+.serif-accent-sky {
+  color: var(--serif-sky);
+}
+
+.serif-accent-green {
+  color: var(--serif-green);
+}
+
+.title-display {
+  font-size: clamp(2.5rem, 5vw, 4.4rem);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.title-section {
+  font-size: clamp(1.8rem, 3.4vw, 2.65rem);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.copy-soft {
+  color: var(--ink-soft);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+.btn-clay,
+.btn-ceramic,
+.btn-sky {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 0;
+  font-weight: 800;
+  text-decoration: none;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+}
+
+.btn-clay {
+  color: #fff;
+  background: linear-gradient(180deg, #b8757d, #a86a72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 rgba(116, 62, 70, 0.3);
+  text-shadow: 0 1px 0 rgba(116, 62, 70, 0.12);
+}
+
+.btn-clay:hover {
+  background: linear-gradient(180deg, #c28189, #b06f77);
+  filter: brightness(1.02);
+}
+
+.btn-clay:active {
+  transform: translateY(1px) scale(0.985);
+  background: #9c5e6c;
+}
+
+.btn-ceramic {
+  color: var(--ink);
+  background:
+    linear-gradient(176deg, #efebe3, #e3ddd3) padding-box,
+    linear-gradient(180deg, rgba(var(--lit), 0.6), rgba(var(--shd), 0.28)) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(var(--shd), 0.14);
+}
+
+.dark .btn-ceramic {
+  background:
+    linear-gradient(176deg, #2e2948, #241f3d) padding-box,
+    linear-gradient(180deg, rgba(var(--lit), 0.12), rgba(0, 0, 0, 0.25)) border-box;
+}
+
+.btn-ceramic:hover {
+  filter: brightness(0.985);
+}
+
+.btn-ceramic:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn-sky {
+  color: #fff;
+  background: linear-gradient(180deg, #7fb2e2, #5d92c4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-sky:hover {
+  background: linear-gradient(180deg, #8dbde9, #6ba3d6);
+}
+
+.btn-clay:focus-visible,
+.btn-ceramic:focus-visible,
+.btn-sky:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 55%, transparent);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Chips
+   -------------------------------------------------------------------------- */
+.chip-ceramic {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(var(--shd), 0.14);
+  color: var(--ink);
+}
+
+.dark .chip-ceramic {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   App layout helpers
+   -------------------------------------------------------------------------- */
+.app-page {
+  width: 100%;
+  max-width: 1220px;
+  margin-inline: auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.app-page-narrow {
+  max-width: 1020px;
+}
+
+@media (min-width: 768px) {
+  .app-page {
+    padding: 2.5rem 2rem 5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app-page {
+    padding-inline: 2.5rem;
+  }
+}
+
+.app-title {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  line-height: 1.06;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+
+.app-subtitle {
+  margin-top: 0.6rem;
+  max-width: 42rem;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------------------------
+   Detail polish
+   -------------------------------------------------------------------------- */
+::selection {
+  background: rgba(var(--clay-sh), 0.22);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-soft) 38%, transparent);
+  background-clip: padding-box;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+
+@media (max-width: 860px) {
+  .ikat-night::before {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: 70%;
+    background-position: center 30%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 35%, #000 80%);
+    mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.5) 35%, #000 80%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-clay,
+  .btn-ceramic,
+  .btn-sky {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+.sidebar-ikat [data-sidebar="sidebar"] {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(500px 260px at 20% 0%, rgba(255, 255, 255, 0.08), transparent 65%),
+    linear-gradient(176deg, #2a2540, #1e1a2c 68%, #191528);
+}
+
+.sidebar-ikat [data-sidebar="sidebar"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  background: url("/brand/aivita/khan-atlas.jpg") center 72% / cover no-repeat;
+  opacity: 0.16;
+  filter: saturate(1.05);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 75%);
+  mask-image: linear-gradient(180deg, transparent, #000 75%);
+  pointer-events: none;
+}
+
+.sidebar-ikat [data-sidebar="sidebar"] > * {
+  position: relative;
+  z-index: 2;
+}

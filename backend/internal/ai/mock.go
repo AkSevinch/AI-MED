@@ -34,25 +34,22 @@ func (m *Mock) Extract(ctx context.Context, c Content) (*ExtractionResult, error
 			ind(CodeTotalCholesterol, "5,4", "ммоль/л", "<5,2"),
 			ind(CodeLDL, "3,6", "ммоль/л", "<3,0"),
 			ind(CodeHDL, "1,2", "ммоль/л", ">1,0"),
-			ind(CodeTriglycerides, "1,8", "ммоль/л", "<1,7"),
-			ind(CodeGlucose, "5,1", "ммоль/л", "3,9–5,6"),
-			ind(CodeHbA1c, "5,6", "%", "<6,0"),
-			ind(CodeCreatinine, "78", "мкмоль/л", "58–96"),
+			ind(CodeTriglycerides, "1,7", "ммоль/л", "<1,7"),
+			ind(CodeGlucose, "5,3", "ммоль/л", "3,9–5,9"),
+			ind(CodeHbA1c, "5,6", "%", "4,0–6,0"),
+			ind(CodeCreatinine, "78", "мкмоль/л", "53–97"),
 			ind(CodePotassium, "4,3", "ммоль/л", "3,5–5,1"),
 			ind(CodeSodium, "140", "ммоль/л", "136–145"),
 		},
 	}, nil
 }
 
-// Chat отвечает демо-текстом в рамках guardrails
+// Chat отвечает нейтральным демо-текстом: без чужих показателей и цифр.
 func (m *Mock) Chat(ctx context.Context, system, question string, history []ChatMessage) (string, error) {
 	var sb strings.Builder
-	sb.WriteString("Демонстрационный режим: внешний ИИ не подключён, ответ собран из ваших данных в сводке.\n\n")
-	sb.WriteString("В сводке два показателя выше референса — ЛПНП (3,6 ммоль/л при <3,0) и общий холестерин (5,4 ммоль/л при <5,2). Последнее измеренное давление — 140/90 мм рт. ст.\n\n")
-	sb.WriteString("Что можно обсудить с врачом:\n")
-	sb.WriteString("- стоит ли повторить липидограмму и как часто её контролировать;\n")
-	sb.WriteString("- нужны ли изменения в питании и физической активности;\n")
-	sb.WriteString("- как правильно измерять давление дома и какие значения записывать.\n\n")
-	sb.WriteString("Это информационная подсказка, а не медицинское заключение; окончательное решение принимает врач.")
+	sb.WriteString("Демонстрационный режим: внешний ИИ не подключён.\n\n")
+	sb.WriteString("Я не ставлю диагноз, не назначаю лечение и не называю дозировки. ")
+	sb.WriteString("Ваши подтверждённые данные доступны в сводке; вопросы по ним лучше обсудить с врачом.\n\n")
+	sb.WriteString("При тревожных симптомах звоните 103 или 112.")
 	return sb.String(), nil
 }

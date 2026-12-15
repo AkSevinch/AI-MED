@@ -19,6 +19,8 @@ func (u *unavailable) Chat(context.Context, string, string, []ChatMessage) (stri
 
 type Options struct {
 	Provider string
+	// AllowMock разрешает демо-провайдера только при явном ALLOW_MOCK_AI=true.
+	AllowMock bool
 
 	GigaChatKey     string
 	GigaChatScope   string
@@ -31,6 +33,9 @@ type Options struct {
 func New(opts Options) Provider {
 	switch strings.ToLower(strings.TrimSpace(opts.Provider)) {
 	case "mock", "demo":
+		if !opts.AllowMock {
+			return &unavailable{reason: "mock provider requires ALLOW_MOCK_AI=true"}
+		}
 		return NewMock()
 	case "gigachat", "giga", "sber":
 		if strings.TrimSpace(opts.GigaChatKey) == "" {

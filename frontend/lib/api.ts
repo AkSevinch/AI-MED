@@ -111,7 +111,7 @@ export type OverviewResponse = {
 };
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
-export type ChatResponse = { answer: string };
+export type ChatResponse = { answer: string; red_flag?: boolean; scenario?: string };
 
 export type IndicatorCatalogItem = {
   code: string;

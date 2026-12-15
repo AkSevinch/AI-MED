@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  UserRound,
   Activity,
   Heart,
   FileText,
@@ -13,8 +13,12 @@ import {
   Stethoscope,
   ClipboardList,
   ClipboardCheck,
+  ShieldCheck,
+  Download,
+  KeyRound,
 } from "lucide-react";
 import { api, type Recommendation } from "@/lib/api";
+import { useAuth } from "@/components/custom/AuthGate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +84,7 @@ const TABS = [
   { id: "medications", label: "Лекарства", icon: Pill },
   { id: "measurements", label: "Измерения", icon: Activity },
   { id: "recommendations", label: "Рекомендации", icon: ClipboardCheck },
+  { id: "account", label: "Аккаунт", icon: ShieldCheck },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -146,6 +151,7 @@ export default function ProfilePage() {
       {tab === "medications" && <MedicationsSection />}
       {tab === "measurements" && <MeasurementsSection />}
       {tab === "recommendations" && <RecommendationsSection />}
+      {tab === "account" && <AccountSection />}
     </div>
   );
 }
@@ -929,5 +935,207 @@ function RecommendationsSection() {
         </Table>
       )}
     </SectionCard>
+  );
+}
+// --- NFR6/FR1: безопасность и аккаунт ---
+
+function AccountSection() {
+  const router = useRouter();
+  const { refresh } = useAuth();
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [repeatPassword, setRepeatPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deletePhrase, setDeletePhrase] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const changePassword = async () => {
+    setPasswordError("");
+    setPasswordSaved(false);
+    if (newPassword !== repeatPassword) {
+      setPasswordError("Новый пароль и повтор не совпадают");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      await api.post("/api/auth/password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setRepeatPassword("");
+      setPasswordSaved(true);
+    } catch (e) {
+      setPasswordError((e as Error).message);
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeleteError("");
+    if (deletePhrase.trim().toUpperCase() !== "УДАЛИТЬ") {
+      setDeleteError("Введите слово УДАЛИТЬ для подтверждения");
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/account", {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      if (!res.ok) {
+        let message = "Не удалось удалить аккаунт";
+        try {
+          const data = (await res.json()) as { error?: string };
+          if (data.error) message = data.error;
+        } catch {}
+        throw new Error(message);
+      }
+      await refresh();
+      router.replace("/login");
+    } catch (e) {
+      setDeleteError((e as Error).message);
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <SectionCard
+        title="Смена пароля"
+        subtitle="Пароль должен быть не короче 8 символов"
+        icon={KeyRound}
+      >
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="current_password">Текущий пароль</Label>
+            <Input
+              id="current_password"
+              type="password"
+              autoComplete="current-password"
+              className={FIELD_CLASS}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="new_password">Новый пароль</Label>
+            <Input
+              id="new_password"
+              type="password"
+              autoComplete="new-password"
+              className={FIELD_CLASS}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="repeat_password">Повторите новый пароль</Label>
+            <Input
+              id="repeat_password"
+              type="password"
+              autoComplete="new-password"
+              className={FIELD_CLASS}
+              value={repeatPassword}
+              onChange={(e) => setRepeatPassword(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          <Button
+            onClick={changePassword}
+            disabled={savingPassword || !currentPassword || !newPassword}
+          >
+            {savingPassword ? "Сохранение…" : "Изменить пароль"}
+          </Button>
+          {passwordSaved && (
+            <span className="flex items-center gap-1 text-sm text-success">
+              <ShieldCheck className="h-4 w-4" /> Пароль изменён
+            </span>
+          )}
+        </div>
+        <div className="mt-4">
+          <ErrorNote message={passwordError} />
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Экспорт данных"
+        subtitle="Все данные аккаунта в одном JSON-файле"
+        icon={Download}
+      >
+        <p className="mb-4 text-sm text-muted-foreground">
+          Выгрузка включает анкету, диагнозы, лекарства, измерения,
+          лабораторные показатели, рекомендации и метаданные документов.
+        </p>
+        <Button asChild variant="outline">
+          <a href="/api/account/export" download>
+            <Download className="h-4 w-4" /> Скачать мои данные
+          </a>
+        </Button>
+      </SectionCard>
+
+      <SectionCard
+        title="Удаление аккаунта"
+        subtitle="Необратимое действие"
+        icon={Trash2}
+      >
+        <div className="rounded-xl border border-destructive/25 bg-destructive/5 p-4">
+          <p className="text-sm text-foreground">
+            Будут удалены аккаунт, анкета, диагнозы, лекарства, измерения,
+            документы, показатели и рекомендации. Восстановить данные нельзя.
+          </p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="delete_password">Пароль</Label>
+              <Input
+                id="delete_password"
+                type="password"
+                autoComplete="current-password"
+                className={FIELD_CLASS}
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="delete_phrase">Введите УДАЛИТЬ</Label>
+              <Input
+                id="delete_phrase"
+                className={FIELD_CLASS}
+                value={deletePhrase}
+                onChange={(e) => setDeletePhrase(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="mt-4">
+            <Button
+              variant="destructive"
+              onClick={deleteAccount}
+              disabled={
+                deleting ||
+                !deletePassword ||
+                deletePhrase.trim().toUpperCase() !== "УДАЛИТЬ"
+              }
+            >
+              <Trash2 className="h-4 w-4" />
+              {deleting ? "Удаление…" : "Удалить аккаунт навсегда"}
+            </Button>
+          </div>
+          <div className="mt-4">
+            <ErrorNote message={deleteError} />
+          </div>
+        </div>
+      </SectionCard>
+    </div>
   );
 }

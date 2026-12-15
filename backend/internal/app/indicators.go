@@ -58,10 +58,11 @@ func (a *App) listIndicators(w http.ResponseWriter, r *http.Request) {
 }
 
 type createIndicatorIn struct {
-	Code     string `json:"code"`
-	Value    string `json:"value"`
-	Unit     string `json:"unit"`
-	TestDate string `json:"test_date"`
+	Code           string `json:"code"`
+	Value          string `json:"value"`
+	Unit           string `json:"unit"`
+	ReferenceRange string `json:"reference_range"`
+	TestDate       string `json:"test_date"`
 }
 
 // createIndicator добавляет показатель, введённый пользователем вручную (FR9)
@@ -75,6 +76,7 @@ func (a *App) createIndicator(w http.ResponseWriter, r *http.Request) {
 	in.Value = strings.TrimSpace(in.Value)
 	in.Unit = strings.TrimSpace(in.Unit)
 	in.TestDate = strings.TrimSpace(in.TestDate)
+	in.ReferenceRange = strings.TrimSpace(in.ReferenceRange)
 
 	name, ok := ai.SupportedIndicators[in.Code]
 	if !ok {
@@ -92,7 +94,10 @@ func (a *App) createIndicator(w http.ResponseWriter, r *http.Request) {
 	if in.Unit == "" {
 		in.Unit = ai.DefaultUnit[in.Code]
 	}
-	ref := ai.DefaultReference[in.Code]
+	var ref any
+	if in.ReferenceRange != "" {
+		ref = in.ReferenceRange
+	}
 
 	var newID int
 	if err := a.db.Pool.QueryRow(r.Context(),

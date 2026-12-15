@@ -15,8 +15,19 @@ type Config struct {
 	SessionSecret string
 	UploadDir     string
 
-	AIProvider string
-	GigaChat   GigaChatConfig
+	AIProvider  string
+	AllowMockAI bool
+	GigaChat    GigaChatConfig
+
+	// RequireHTTPS включает редирект на https, HSTS и Secure-cookie.
+	// В локальном docker-compose выключен; в production включается за TLS-прокси.
+	RequireHTTPS bool
+	// RateLimitEnabled включает in-memory ограничение частоты запросов.
+	RateLimitEnabled bool
+	// OCRTimeout — бюджет на распознавание одного документа (NFR1, ≤20 с).
+	OCRTimeout time.Duration
+	// PDFRasterDPI — разрешение растеризации PDF (150 dpi ускоряет OCR).
+	PDFRasterDPI int
 
 	CORSOrigins []string
 }
@@ -62,18 +73,23 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		Port:          env("PORT", "5001"),
-		DatabaseURL:   dsn,
-		SessionSecret: env("SECRET_KEY", "dev-secret-key-change-me"),
-		UploadDir:     env("UPLOAD_DIR", "uploads"),
-		AIProvider:    strings.ToLower(env("AI_PROVIDER", "gigachat")),
+		Port:             env("PORT", "5001"),
+		DatabaseURL:      dsn,
+		SessionSecret:    env("SECRET_KEY", "dev-secret-key-change-me"),
+		UploadDir:        env("UPLOAD_DIR", "uploads"),
+		AIProvider:       strings.ToLower(env("AI_PROVIDER", "gigachat")),
+		AllowMockAI:      envBool("ALLOW_MOCK_AI", false),
+		RequireHTTPS:     envBool("REQUIRE_HTTPS", false),
+		RateLimitEnabled: envBool("RATE_LIMIT_ENABLED", true),
+		OCRTimeout:       time.Duration(AtoiDefault("OCR_TIMEOUT_SECONDS", 20)) * time.Second,
+		PDFRasterDPI:     AtoiDefault("PDF_RASTER_DPI", 150),
 		GigaChat: GigaChatConfig{
 			AuthKey: env("GIGACHAT_AUTH_KEY", ""),
 			Scope:   env("GIGACHAT_SCOPE", "GIGACHAT_API_PERS"),
 			Model:   env("GIGACHAT_MODEL", "GigaChat-2-Max"),
 			BaseURL: env("GIGACHAT_BASE_URL", "https://api.giga.chat/v1"),
 			AuthURL: env("GIGACHAT_AUTH_URL", "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"),
-			Timeout: time.Duration(AtoiDefault("GIGACHAT_TIMEOUT_SECONDS", 180)) * time.Second,
+			Timeout: time.Duration(AtoiDefault("GIGACHAT_TIMEOUT_SECONDS", 20)) * time.Second,
 		},
 		CORSOrigins: splitOrigins(env("CORS_ORIGINS",
 			"http://localhost:3000,http://127.0.0.1:3000")),
@@ -90,6 +106,17 @@ func splitOrigins(raw string) []string {
 		}
 	}
 	return out
+}
+
+// envBool читает булеву переменную окружения (1/true/yes/on).
+func envBool(key string, def bool) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(key))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return def
 }
 
 // AtoiDefault — хелпер для необязательных целочисленных переменных окружения

@@ -28,7 +28,15 @@ export function AiChat({ className }: { className?: string }) {
     const question = text.trim();
     if (!question || busy) return;
 
-    const history = messages.slice(-10);
+    const history = messages
+      .filter((m) => !m.content.startsWith("__error__"))
+      .map((m) => ({
+        role: m.role,
+        content: m.content.startsWith("__redflag__")
+          ? m.content.slice("__redflag__".length)
+          : m.content,
+      }))
+      .slice(-10);
     setMessages((prev) => [...prev, { role: "user", content: question }]);
     setInput("");
     setBusy(true);
@@ -38,7 +46,13 @@ export function AiChat({ className }: { className?: string }) {
         question,
         history,
       });
-      setMessages((prev) => [...prev, { role: "assistant", content: res.answer }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: res.red_flag ? `__redflag__${res.answer}` : res.answer,
+        },
+      ]);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Не удалось получить ответ";
       setMessages((prev) => [
@@ -98,7 +112,12 @@ export function AiChat({ className }: { className?: string }) {
 
         {messages.map((m, i) => {
           const isError = m.content.startsWith("__error__");
-          const text = isError ? m.content.slice("__error__".length) : m.content;
+          const isRedFlag = m.content.startsWith("__redflag__");
+          const text = isError
+            ? m.content.slice("__error__".length)
+            : isRedFlag
+              ? m.content.slice("__redflag__".length)
+              : m.content;
           const isUser = m.role === "user";
           return (
             <div
@@ -120,15 +139,17 @@ export function AiChat({ className }: { className?: string }) {
                 className={`max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                   isUser
                     ? "bg-primary text-primary-foreground"
-                    : isError
-                      ? "border border-warning/25 bg-warning/10 text-warning"
-                      : "bg-muted text-foreground"
+                    : isRedFlag
+                      ? "border border-destructive/30 bg-destructive/10 text-destructive"
+                      : isError
+                        ? "border border-warning/25 bg-warning/10 text-warning"
+                        : "bg-muted text-foreground"
                 }`}
               >
-                {isError && (
+                {(isError || isRedFlag) && (
                   <span className="mb-1 flex items-center gap-1.5 text-xs font-medium">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    ИИ недоступен
+                    {isRedFlag ? "Срочно" : "ИИ недоступен"}
                   </span>
                 )}
                 <p className="whitespace-pre-line">{text}</p>

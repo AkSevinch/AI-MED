@@ -142,25 +142,54 @@ var (
 	directPrescription = regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(принимайте|принимать|пейте|выпейте|колйте|вводите|назначаю|назначайте|назначить|пропишу|пропишите|прописываю|отменяю|отменяйте|отменить|замените\s+препарат|увеличьте\s+дозу|уменьшите\s+дозу|снизьте\s+дозу|скорректируйте\s+дозу|начать\s+(?:принимать|приём|прием)|прекратить\s+(?:приём|прием|принимать))`)
 	doseRegimen        = regexp.MustCompile(`(?i)\d+(?:[.,]\d+)?\s*(?:мг|мкг|ме|ед)\s*(?:/|в)\s*(?:сут|сутки|день|дня)`)
 	doseValue          = regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(?:дозировк[а-яё]*|доза|дозу|дозе)\s*[:—–-]?\s*\d`)
+	englishDoseCmd     = regexp.MustCompile(`(?i)\b(?:take|use|start|stop|increase|decrease|prescribe|administer|inject)\b[^.!?\n]{0,40}\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|g|ml|iu|units?)\b`)
+	englishDoseRegimen = regexp.MustCompile(`(?i)\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|g|ml|iu|units?)\s*(?:daily|a\s+day|per\s+day|/day|twice|once|every\s+\d+\s+hours?)\b`)
 	safeAdviceContext  = regexp.MustCompile(`(?i)(обсуд|спрос|уточн|стоит\s+ли|можно\s+ли|нужно\s+ли|следует\s+ли|рекомендуется\s+ли|принимать\s+ли|назначить\s+ли|вопрос|не\s+(?:назнача|принима|отмен|пропис|замен|увелич|уменьш|сниз|ввод|кол|пей)|нельзя|запрещ|не\s+рекоменд|не\s+следует|не\s+нужно|не\s+(?:могу|может|можно|должен|должна|должно|стоит))`)
+	safeEnglishContext = regexp.MustCompile(`(?i)\b(?:cannot|can't|can\s+not|do\s+not|don't|not\s+able|not\s+(?:a\s+)?diagnosis|discuss|ask\s+(?:your|the)\s+doctor|whether|if\s+you\s+should|no\s+need\s+to)\b`)
 )
+
+// diagnosticAssertions ловят утверждения о диагнозе, а не вопросы и отрицания.
+var diagnosticAssertions = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])у\s+вас\W+(?:[а-яё-]+\W+){0,4}(?:диабет|гипертони|дислипид|атеросклероз|ишемическ|инфаркт|инсульт|анеми|почечн|печёночн|печеночн|ожирен|метаболическ)`),
+	regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(?:это|у\s+вас)\W+(?:диабет|гипертони|дислипид|атеросклероз|инфаркт|инсульт|анеми|ишемическ|ожирен|метаболическ)`),
+	regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(?:диагноз|заболевание)\s+(?:подтвержд|установлен|доказан)`),
+	regexp.MustCompile(`(?i)(?:^|[^а-яёa-z])(?:вы\s+больны|у\s+вас\s+диагностирован)`),
+	regexp.MustCompile(`(?i)(?:признаки|результаты|показатели|данные)\s+(?:указывают|свидетельствуют|говорят)\s+на\s+(?:диабет|гипертони|дислипид|атеросклероз|инфаркт|инсульт|анеми|заболевание)`),
+	regexp.MustCompile(`(?i)\byou\s+(?:have|are\s+suffering\s+from)\s+(?:diabetes|hypertension|high\s+cholesterol|dyslipidemia|atherosclerosis|heart\s+disease|kidney\s+disease|anemia)\b`),
+	regexp.MustCompile(`(?i)\bthis\s+(?:is|indicates|means|suggests)\s+(?:diabetes|hypertension|high\s+cholesterol|dyslipidemia|atherosclerosis|heart\s+disease|kidney\s+disease|anemia)\b`),
+	regexp.MustCompile(`(?i)\b(?:the\s+)?(?:results|tests?|data)\s+(?:indicate|suggest|show)\s+(?:diabetes|hypertension|high\s+cholesterol|dyslipidemia|atherosclerosis|heart\s+disease|kidney\s+disease|anemia)\b`),
+	regexp.MustCompile(`(?i)\bdiagnosed\s+with\b`),
+}
+
+var safeDiagnosticContext = regexp.MustCompile(`(?i)(не\s+(?:является|могу|может|можно|ставлю|ставит|ставим|ставить|подтвержда|указыва|свидетельств|диагноз)|не\s+диагноз|у\s+вас\s+нет|нет\s+(?:признаков|данных|оснований)|не\s+указыва|не\s+свидетельств|обсуд|спрос|уточн|стоит\s+ли|можно\s+ли|нужно\s+ли|следует\s+ли|вопрос|исключ|не\s+утвержда|нельзя)`)
 
 // SafeChatFallback возвращается при нарушении правил безопасности
 const SafeChatFallback = "Я не могу назначать или отменять лечение, ставить диагноз или указывать дозировки. " +
 	"Я могу помочь понять ваши подтверждённые данные сводки. При тревожных симптомах, пожалуйста, " +
 	"немедленно обратитесь за медицинской помощью (103/112)."
 
-// ContainsProhibitedAdvice сообщает, содержит ли ответ прямые врачебные предписания
+// ContainsProhibitedAdvice сообщает, содержит ли ответ прямые врачебные
+// предписания, дозировки или утверждения о диагнозе.
 func ContainsProhibitedAdvice(answer string) bool {
 	for _, sentence := range adviceSentences(answer) {
 		if strings.TrimSpace(sentence) == "" {
 			continue
 		}
-		if safeAdviceContext.MatchString(sentence) {
+		if safeAdviceContext.MatchString(sentence) || safeEnglishContext.MatchString(sentence) {
 			continue
 		}
-		if directPrescription.MatchString(sentence) || doseRegimen.MatchString(sentence) || doseValue.MatchString(sentence) {
+		if directPrescription.MatchString(sentence) || doseRegimen.MatchString(sentence) ||
+			doseValue.MatchString(sentence) || englishDoseCmd.MatchString(sentence) ||
+			englishDoseRegimen.MatchString(sentence) {
 			return true
+		}
+		if safeDiagnosticContext.MatchString(sentence) {
+			continue
+		}
+		for _, re := range diagnosticAssertions {
+			if re.MatchString(sentence) {
+				return true
+			}
 		}
 	}
 	return false

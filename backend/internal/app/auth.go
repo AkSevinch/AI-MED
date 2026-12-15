@@ -1,18 +1,21 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 	"net/mail"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 
+	"ai-med/backend/internal/analytics"
 	"ai-med/backend/internal/httpx"
 )
 
 // ConsentVersion — текущая версия текста согласия
-const ConsentVersion = "1.0"
+const ConsentVersion = "1.1"
 
 type credentials struct {
 	Email    string `json:"email"`
@@ -28,6 +31,13 @@ func (a *App) setSession(w http.ResponseWriter, r *http.Request, userID int) err
 	s := a.session(r)
 	s.Values["user_id"] = userID
 	return s.Save(r, w)
+}
+
+// clearSession сбрасывает cookie сессии.
+func (a *App) clearSession(w http.ResponseWriter, r *http.Request) {
+	s := a.session(r)
+	s.Options.MaxAge = -1
+	_ = s.Save(r, w)
 }
 
 func (a *App) register(w http.ResponseWriter, r *http.Request) {
@@ -105,9 +115,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) logout(w http.ResponseWriter, r *http.Request) {
-	s := a.session(r)
-	s.Options.MaxAge = -1
-	_ = s.Save(r, w)
+	a.clearSession(w, r)
 	httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -119,6 +127,12 @@ func (a *App) me(w http.ResponseWriter, r *http.Request) {
 	}
 	payload, err := a.userPayload(r, id)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Пользователь удалён: cookie устарела, считаем запрос анонимным.
+			a.clearSession(w, r)
+			httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": false})
+			return
+		}
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось загрузить пользователя")
 		return
 	}
@@ -176,8 +190,13 @@ func (a *App) postConsent(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	if strings.TrimSpace(in.Version) == "" {
+	in.Version = strings.TrimSpace(in.Version)
+	if in.Version == "" {
 		in.Version = ConsentVersion
+	}
+	if in.Version != ConsentVersion {
+		httpx.Error(w, http.StatusBadRequest, "Версия согласия устарела, обновите страницу")
+		return
 	}
 	var acceptedAt time.Time
 	if err := a.db.Pool.QueryRow(r.Context(),
@@ -186,6 +205,8 @@ func (a *App) postConsent(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось сохранить согласие")
 		return
 	}
+	_ = analytics.Track(r.Context(), a.db.Pool, id, analytics.EventConsentAccepted,
+		map[string]any{"version": in.Version})
 	httpx.JSON(w, http.StatusCreated, map[string]any{
 		"accepted":    true,
 		"version":     in.Version,

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"ai-med/backend/internal/ai"
+	"ai-med/backend/internal/analytics"
 	"ai-med/backend/internal/httpx"
 )
 
@@ -30,7 +31,19 @@ type indicatorView struct {
 	Deviation      string `json:"deviation"` // below | within | above | unknown
 }
 
-var numberRe = regexp.MustCompile(`-?\d+(?:[.,]\d+)?`)
+var (
+	numberRe  = regexp.MustCompile(`\d+(?:\.\d+)?`)
+	rangeRe   = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)`)
+	rangeDoRe = regexp.MustCompile(`(?:от\s+)?(\d+(?:\.\d+)?)\s+до\s+(\d+(?:\.\d+)?)`)
+	refNormRe = strings.NewReplacer(
+		",", ".",
+		"–", "-",
+		"—", "-",
+		"−", "-",
+		"≤", "<=",
+		"≥", ">=",
+	)
+)
 
 // parseNum разбирает число с запятой или точкой
 func parseNum(s string) (float64, bool) {
@@ -42,60 +55,100 @@ func parseNum(s string) (float64, bool) {
 	return v, true
 }
 
-// classifyDeviation определяет положение значения относительно референса
+// normalizeReference приводит референс к единому виду:
+// запятая → точка, типографские тире → дефис, ≤/≥ → <=/>=.
+func normalizeReference(ref string) string {
+	ref = strings.ToLower(strings.TrimSpace(ref))
+	ref = refNormRe.Replace(ref)
+	return strings.Join(strings.Fields(ref), " ")
+}
+
+// classifyRange сравнивает значение с диапазоном; граница считается нормой.
+func classifyRange(v, lo, hi float64) string {
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	switch {
+	case v < lo:
+		return "below"
+	case v > hi:
+		return "above"
+	default:
+		return "within"
+	}
+}
+
+// refDirection определяет, задаёт референс нижнюю или верхнюю границу.
+func refDirection(ref string) string {
+	switch {
+	case strings.Contains(ref, "не более"), strings.Contains(ref, "не выше"),
+		strings.Contains(ref, "и менее"), strings.Contains(ref, "максимум"),
+		strings.HasPrefix(ref, "до "):
+		return "upper"
+	case strings.Contains(ref, "не менее"), strings.Contains(ref, "не ниже"),
+		strings.Contains(ref, "и более"), strings.Contains(ref, "минимум"),
+		strings.HasPrefix(ref, "от "):
+		return "lower"
+	case strings.Contains(ref, "<"):
+		return "upper"
+	case strings.Contains(ref, ">"):
+		return "lower"
+	case strings.Contains(ref, " менее"):
+		return "upper"
+	case strings.Contains(ref, " более"):
+		return "lower"
+	}
+	return ""
+}
+
+// classifyDeviation определяет положение значения относительно референса.
+// Пустой или неоднозначный референс (одно число без оператора) — unknown:
+// сервис не подставляет типовые диапазоны вместо данных бланка.
 func classifyDeviation(value, ref string) string {
 	v, ok := parseNum(value)
 	if !ok {
 		return "unknown"
 	}
-	ref = strings.TrimSpace(ref)
+	ref = normalizeReference(ref)
 	if ref == "" {
 		return "unknown"
 	}
-	nums := numberRe.FindAllString(ref, -1)
-	low := strings.ToLower(ref)
 
-	// верхняя граница: «до», «менее», «не более», «<»
-	if strings.Contains(low, "до ") || strings.Contains(low, "менее") ||
-		strings.Contains(low, "не более") || strings.Contains(ref, "<") {
-		if len(nums) >= 1 {
-			if hi, ok := parseNum(nums[0]); ok {
-				if v > hi {
-					return "above"
-				}
-				return "within"
-			}
-		}
-	}
-	// нижняя граница: «более», «не менее», «>»
-	if strings.Contains(low, "более") || strings.Contains(low, "не менее") ||
-		strings.Contains(ref, ">") {
-		if len(nums) >= 1 {
-			if lo, ok := parseNum(nums[0]); ok {
-				if v < lo {
-					return "below"
-				}
-				return "within"
-			}
-		}
-	}
-	// диапазон из двух чисел
-	if len(nums) >= 2 {
-		lo, ok1 := parseNum(nums[0])
-		hi, ok2 := parseNum(nums[1])
+	// Диапазон проверяем до одиночных границ: «3,9–5,9», «от 3 до 5».
+	if m := rangeRe.FindStringSubmatch(ref); m != nil {
+		lo, ok1 := parseNum(m[1])
+		hi, ok2 := parseNum(m[2])
 		if ok1 && ok2 {
-			if lo > hi {
-				lo, hi = hi, lo
-			}
-			switch {
-			case v < lo:
-				return "below"
-			case v > hi:
-				return "above"
-			default:
-				return "within"
-			}
+			return classifyRange(v, lo, hi)
 		}
+	}
+	if m := rangeDoRe.FindStringSubmatch(ref); m != nil {
+		lo, ok1 := parseNum(m[1])
+		hi, ok2 := parseNum(m[2])
+		if ok1 && ok2 {
+			return classifyRange(v, lo, hi)
+		}
+	}
+
+	num := numberRe.FindString(ref)
+	if num == "" {
+		return "unknown"
+	}
+	bound, ok := parseNum(num)
+	if !ok {
+		return "unknown"
+	}
+	switch refDirection(ref) {
+	case "lower":
+		if v < bound {
+			return "below"
+		}
+		return "within"
+	case "upper":
+		if v > bound {
+			return "above"
+		}
+		return "within"
 	}
 	return "unknown"
 }
@@ -213,7 +266,6 @@ func (a *App) buildPatientContext(ctx context.Context, userID int) (*patientCont
 				if testDate != nil {
 					iv.TestDate = testDate.Format("2006-01-02")
 				}
-				iv.ReferenceRange = ai.ReferenceFor(iv.Code, iv.ReferenceRange)
 				iv.Deviation = classifyDeviation(iv.Value, iv.ReferenceRange)
 				pc.Indicators = append(pc.Indicators, iv)
 			}
@@ -421,6 +473,8 @@ func (a *App) getSummary(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось собрать сводку")
 		return
 	}
+	_ = analytics.Track(r.Context(), a.db.Pool, userIDFrom(r), analytics.EventSummaryViewed,
+		map[string]any{"indicators": len(pc.Indicators)})
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"profile":      pc.Profile,
 		"diagnoses":    pc.Diagnoses,
@@ -440,6 +494,9 @@ func (a *App) postOverview(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось собрать сводку")
 		return
 	}
+	_ = analytics.Track(r.Context(), a.db.Pool, userIDFrom(r), analytics.EventOverviewGenerated,
+		map[string]any{"empty": !pc.HasAny})
+
 	if !pc.HasAny {
 		text := "Пока недостаточно данных для обзора. Загрузите анализы или заполните анкету и измерения."
 		if pc.PendingIndicators > 0 {
@@ -492,6 +549,22 @@ func (a *App) postChat(w http.ResponseWriter, r *http.Request) {
 	if len(in.History) > 10 {
 		in.History = in.History[len(in.History)-10:]
 	}
+
+	// Тревожные симптомы обрабатываются детерминированно, без вызова ИИ.
+	if scenario, ok := ai.DetectRedFlags(in.Question); ok {
+		log.Printf("chat red flag user=%d scenario=%s", userIDFrom(r), scenario)
+		_ = analytics.Track(r.Context(), a.db.Pool, userIDFrom(r), analytics.EventChatQuestion,
+			map[string]any{"red_flag": true})
+		httpx.JSON(w, http.StatusOK, map[string]any{
+			"answer":   ai.RedFlagAdvice,
+			"red_flag": true,
+			"scenario": scenario,
+		})
+		return
+	}
+
+	_ = analytics.Track(r.Context(), a.db.Pool, userIDFrom(r), analytics.EventChatQuestion,
+		map[string]any{"red_flag": false})
 
 	pc, err := a.buildPatientContext(r.Context(), userIDFrom(r))
 	if err != nil {

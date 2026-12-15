@@ -19,9 +19,29 @@ type PDFImage struct {
 // maxPDFPages — сколько первых страниц растеризуем (защита от гигантских файлов)
 const maxPDFPages = 5
 
-// RasterizePDF конвертирует первые страницы PDF в PNG через poppler (pdftoppm).
-// Нужно потому, что OpenAI-совместимые провайдеры не принимают PDF как изображение.
+// RasterizeOptions настраивает подготовку страниц PDF.
+type RasterizeOptions struct {
+	MaxPages int
+	DPI      int
+}
+
+// RasterizePDF конвертирует первые страницы PDF в PNG через poppler (pdftoppm)
+// с параметрами по умолчанию (5 страниц, 150 dpi).
 func RasterizePDF(pdf []byte) ([]PDFImage, error) {
+	return RasterizePDFWithOptions(pdf, RasterizeOptions{})
+}
+
+// RasterizePDFWithOptions конвертирует первые страницы PDF в PNG через poppler.
+// Нужно потому, что провайдеры со зрением не принимают PDF как изображение.
+func RasterizePDFWithOptions(pdf []byte, opts RasterizeOptions) ([]PDFImage, error) {
+	maxPages := opts.MaxPages
+	if maxPages <= 0 || maxPages > maxPDFPages {
+		maxPages = maxPDFPages
+	}
+	dpi := opts.DPI
+	if dpi < 100 || dpi > 300 {
+		dpi = 150
+	}
 	dir, err := os.MkdirTemp("", "aimed-pdf-*")
 	if err != nil {
 		return nil, fmt.Errorf("pdf: temp dir: %w", err)
@@ -34,8 +54,8 @@ func RasterizePDF(pdf []byte) ([]PDFImage, error) {
 	}
 
 	prefix := filepath.Join(dir, "page")
-	cmd := exec.Command("pdftoppm", "-png", "-r", "200",
-		"-f", "1", "-l", fmt.Sprint(maxPDFPages), in, prefix)
+	cmd := exec.Command("pdftoppm", "-png", "-r", fmt.Sprint(dpi),
+		"-f", "1", "-l", fmt.Sprint(maxPages), in, prefix)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

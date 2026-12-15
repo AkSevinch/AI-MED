@@ -43,6 +43,7 @@ func main() {
 
 	provider := ai.New(ai.Options{
 		Provider:        cfg.AIProvider,
+		AllowMock:       cfg.AllowMockAI,
 		GigaChatKey:     cfg.GigaChat.AuthKey,
 		GigaChatScope:   cfg.GigaChat.Scope,
 		GigaChatModel:   cfg.GigaChat.Model,
@@ -52,6 +53,12 @@ func main() {
 	})
 
 	a := app.New(cfg, database, store, provider)
+
+	if n, err := a.RecoverProcessingDocuments(ctx); err != nil {
+		log.Printf("recover processing documents: %v", err)
+	} else if n > 0 {
+		log.Printf("marked %d interrupted document(s) as failed", n)
+	}
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -18,6 +19,8 @@ type Storage interface {
 	Open(path string) (io.ReadCloser, error)
 	// Delete удаляет путь, отсутствие файла не ошибка
 	Delete(path string) error
+	// DeleteUser удаляет все файлы пользователя (аккаунт).
+	DeleteUser(userID int) error
 }
 
 // Local хранит файлы в <root>/<userID>/
@@ -88,6 +91,22 @@ func (l *Local) Delete(path string) error {
 		return fmt.Errorf("invalid path")
 	}
 	if err := os.Remove(full); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// DeleteUser удаляет каталог пользователя целиком.
+func (l *Local) DeleteUser(userID int) error {
+	if userID <= 0 {
+		return fmt.Errorf("invalid user id")
+	}
+	dir := filepath.Join(l.root, strconv.Itoa(userID))
+	rel, err := filepath.Rel(l.root, dir)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return fmt.Errorf("invalid user dir")
+	}
+	if err := os.RemoveAll(dir); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil

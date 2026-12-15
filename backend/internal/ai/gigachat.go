@@ -441,15 +441,44 @@ func (g *GigaChat) Extract(ctx context.Context, c Content) (*ExtractionResult, e
 }
 
 func (g *GigaChat) extractImages(ctx context.Context, c Content) (*ExtractionResult, error) {
+	const concurrency = 3
+
+	results := make([]*ExtractionResult, len(c.Images))
+	errs := make([]error, len(c.Images))
+	sem := make(chan struct{}, concurrency)
+	var wg sync.WaitGroup
+
+	for i, img := range c.Images {
+		wg.Add(1)
+		go func(i int, img ImagePart) {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+				errs[i] = ctx.Err()
+				return
+			}
+			res, err := g.extractImage(ctx, img.Data, img.MIME, imageFilename(c.Filename, i+1, img.MIME))
+			if err != nil {
+				errs[i] = err
+				return
+			}
+			results[i] = res
+		}(i, img)
+	}
+	wg.Wait()
+
 	merged := &ExtractionResult{}
 	var failures []string
-	for i, img := range c.Images {
-		res, err := g.extractImage(ctx, img.Data, img.MIME, imageFilename(c.Filename, i+1, img.MIME))
-		if err != nil {
-			failures = append(failures, fmt.Sprintf("страница %d: %v", i+1, err))
+	for i := range c.Images {
+		if errs[i] != nil {
+			failures = append(failures, fmt.Sprintf("страница %d: %v", i+1, errs[i]))
 			continue
 		}
-		mergeExtraction(merged, res)
+		if results[i] != nil {
+			mergeExtraction(merged, results[i])
+		}
 	}
 	if len(merged.Indicators) == 0 && len(merged.LabName) == 0 && len(failures) > 0 {
 		return nil, fmt.Errorf("gigachat: %s", strings.Join(failures, "; "))

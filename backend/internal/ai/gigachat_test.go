@@ -242,7 +242,7 @@ func TestGigaChatUploadIsMultipart(t *testing.T) {
 }
 
 func TestNewProviderSelection(t *testing.T) {
-	if p := New(Options{Provider: "mock"}); p.Name() != "mock" {
+	if p := New(Options{Provider: "mock", AllowMock: true}); p.Name() != "mock" {
 		t.Errorf("mock name = %q", p.Name())
 	}
 	if p := New(Options{Provider: "gigachat"}); p.Name() != "unavailable" {

@@ -3,11 +3,13 @@ package app
 import (
 	"context"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
 
 	"ai-med/backend/internal/ai"
+	"ai-med/backend/internal/analytics"
 	"ai-med/backend/internal/docparse"
 	"ai-med/backend/internal/httpx"
 )
@@ -201,69 +203,88 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// читаем сохранённый файл для анализа
+	_ = analytics.Track(r.Context(), a.db.Pool, id, analytics.EventDocumentUploaded,
+		map[string]any{"mime": format.MIME, "source": "upload"})
+
+	// Ответ отдаём сразу: распознавание идёт в фоне с бюджетом OCR_TIMEOUT_SECONDS.
+	// Это выполняет FR5 (статусы) и NFR1 (≤20 с), не держа HTTP-запрос.
+	go a.processDocument(id, docID, storedPath, header.Filename, format)
+
+	httpx.JSON(w, http.StatusAccepted, map[string]any{
+		"document":   a.mustGetDocument(r.Context(), id, docID),
+		"indicators": []any{},
+	})
+}
+
+// processDocument распознаёт документ в фоне и сохраняет показатели.
+func (a *App) processDocument(userID, docID int, storedPath, filename string, format docparse.Format) {
+	timeout := a.cfg.OCRTimeout
+	if timeout <= 0 {
+		timeout = 20 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	fail := func(reason string) {
+		log.Printf("ocr document=%d user=%d failed: %s", docID, userID, reason)
+		writeCtx, writeCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer writeCancel()
+		a.markFailed(writeCtx, docID, userID)
+	}
+
 	rc, err := a.store.Open(storedPath)
 	if err != nil {
-		httpx.Error(w, http.StatusInternalServerError, "Не удалось прочитать файл")
+		fail("open stored file: " + err.Error())
 		return
 	}
-	raw, _ := io.ReadAll(rc)
+	raw, err := io.ReadAll(io.LimitReader(rc, maxUploadBytes+1))
 	_ = rc.Close()
+	if err != nil {
+		fail("read stored file: " + err.Error())
+		return
+	}
+	if len(raw) > maxUploadBytes {
+		fail("stored file exceeds limit")
+		return
+	}
 
 	var content ai.Content
-	if format.Text {
+	switch {
+	case format.Text:
 		text, err := docparse.DocxTextBytes(raw)
 		if err != nil {
-			a.markFailed(r.Context(), docID, id)
-			httpx.JSON(w, http.StatusOK, map[string]any{
-				"document":   a.mustGetDocument(r.Context(), id, docID),
-				"indicators": []any{},
-				"warning":    "Не удалось прочитать документ",
-			})
+			fail("docx: " + err.Error())
 			return
 		}
-		content = ai.Content{Text: text, Filename: header.Filename}
-	} else if format.MIME == "application/pdf" {
-		// GigaChat принимает изображения страниц, поэтому PDF
-		// растеризуется в PNG перед отправкой
-		pages, perr := docparse.RasterizePDF(raw)
-		if perr != nil {
-			a.markFailed(r.Context(), docID, id)
-			httpx.JSON(w, http.StatusOK, map[string]any{
-				"document":   a.mustGetDocument(r.Context(), id, docID),
-				"indicators": []any{},
-				"warning":    "Не удалось подготовить PDF: " + perr.Error(),
-			})
+		content = ai.Content{Text: text, Filename: filename}
+	case format.MIME == "application/pdf":
+		// GigaChat принимает изображения страниц, поэтому PDF растеризуется.
+		pages, err := docparse.RasterizePDFWithOptions(raw, docparse.RasterizeOptions{
+			DPI: a.cfg.PDFRasterDPI,
+		})
+		if err != nil {
+			fail("pdf: " + err.Error())
 			return
 		}
 		imgs := make([]ai.ImagePart, 0, len(pages))
-		for _, p := range pages {
-			imgs = append(imgs, ai.ImagePart{Data: p.Data, MIME: p.MIME})
+		for _, page := range pages {
+			imgs = append(imgs, ai.ImagePart{Data: page.Data, MIME: page.MIME})
 		}
-		content = ai.Content{Images: imgs, Filename: header.Filename}
-	} else {
-		content = ai.Content{FileBytes: raw, MIME: format.MIME, Filename: header.Filename}
+		content = ai.Content{Images: imgs, Filename: filename}
+	default:
+		content = ai.Content{FileBytes: raw, MIME: format.MIME, Filename: filename}
 	}
 
-	timeout := a.cfg.GigaChat.Timeout
-	if timeout <= 0 {
-		timeout = 180 * time.Second
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), timeout)
-	defer cancel()
-
-	result, extractErr := a.ai.Extract(ctx, content)
-	if extractErr != nil {
-		a.markFailed(r.Context(), docID, id)
-		httpx.JSON(w, http.StatusOK, map[string]any{
-			"document":   a.mustGetDocument(r.Context(), id, docID),
-			"indicators": []any{},
-			"warning":    "Не удалось распознать документ: " + extractErr.Error(),
-		})
+	result, err := a.ai.Extract(ctx, content)
+	if err != nil {
+		fail("extract: " + err.Error())
 		return
 	}
-
 	result = ai.ApplyExtractionGuardrails(result)
+
+	// Запись не должна зависеть от дедлайна распознавания.
+	writeCtx, writeCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer writeCancel()
 
 	docTestDate := parseDateOrNil(result.TestDate)
 	for _, ind := range result.Indicators {
@@ -271,29 +292,40 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		if testDate == nil {
 			testDate = docTestDate
 		}
-		_, _ = a.db.Pool.Exec(r.Context(),
+		if _, err := a.db.Pool.Exec(writeCtx,
 			`INSERT INTO lab_indicators
 			   (user_id, document_id, code, name, value, unit, reference_range,
 			    test_date, source, verification_status, confidence)
 			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'ocr','needs_review',$9)`,
-			id, docID, ind.Code, ind.Name, ind.Value, ind.Unit,
-			ai.ReferenceFor(ind.Code, ind.ReferenceRange),
-			testDate, ind.Confidence)
+			userID, docID, ind.Code, ind.Name, ind.Value, ind.Unit,
+			nullableStr(ind.ReferenceRange),
+			testDate, ind.Confidence); err != nil {
+			log.Printf("ocr document=%d insert indicator: %v", docID, err)
+		}
 	}
 
 	status := "failed"
 	if len(result.Indicators) > 0 {
 		status = "needs_review"
 	}
-	_, _ = a.db.Pool.Exec(r.Context(),
-		`UPDATE lab_documents SET status=$1, lab_name=$2, test_date=$3 WHERE id=$4`,
-		status, nullableStr(result.LabName), docTestDate, docID)
+	if _, err := a.db.Pool.Exec(writeCtx,
+		`UPDATE lab_documents SET status=$1, lab_name=$2, test_date=$3 WHERE id=$4 AND user_id=$5`,
+		status, nullableStr(result.LabName), docTestDate, docID, userID); err != nil {
+		log.Printf("ocr document=%d update status: %v", docID, err)
+		return
+	}
+	log.Printf("ocr document=%d user=%d status=%s indicators=%d", docID, userID, status, len(result.Indicators))
+}
 
-	indicators := a.listIndicatorsForDoc(r.Context(), id, docID)
-	httpx.JSON(w, http.StatusCreated, map[string]any{
-		"document":   a.mustGetDocument(r.Context(), id, docID),
-		"indicators": indicators,
-	})
+// RecoverProcessingDocuments помечает зависшие после перезапуска документы
+// как failed: в MVP фоновая обработка живёт только в процессе сервера.
+func (a *App) RecoverProcessingDocuments(ctx context.Context) (int64, error) {
+	tag, err := a.db.Pool.Exec(ctx,
+		`UPDATE lab_documents SET status='failed' WHERE status='processing'`)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }
 
 func nullableStr(s string) any {
@@ -368,7 +400,7 @@ func scanIndicatorRows(rows interface {
 		}
 		items = append(items, map[string]any{
 			"id": iid, "code": code, "name": name, "value": value, "unit": unit,
-			"reference_range": ai.ReferenceFor(code, ref), "test_date": dateStr, "source": source,
+			"reference_range": ref, "test_date": dateStr, "source": source,
 			"verification_status": status, "confidence": confidence, "updated_at": updated,
 		})
 	}
@@ -401,6 +433,8 @@ func (a *App) confirmAllIndicators(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = a.db.Pool.Exec(r.Context(),
 		`UPDATE lab_documents SET status='saved' WHERE id=$1 AND user_id=$2`, did, id)
+	_ = analytics.Track(r.Context(), a.db.Pool, id, analytics.EventIndicatorsConfirmed,
+		map[string]any{"count": int(tag.RowsAffected())})
 	httpx.JSON(w, http.StatusOK, map[string]any{"confirmed": tag.RowsAffected()})
 }
 
@@ -423,34 +457,60 @@ func (a *App) updateIndicator(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	var name, value, unit, ref any = nil, nil, nil, nil
+
+	var name, value any
 	if in.Name != nil {
-		name = *in.Name
+		name = strings.TrimSpace(*in.Name)
+		if name == "" {
+			httpx.Error(w, http.StatusBadRequest, "Название показателя не может быть пустым")
+			return
+		}
 	}
 	if in.Value != nil {
-		value = *in.Value
+		value = strings.TrimSpace(*in.Value)
+		if value == "" {
+			httpx.Error(w, http.StatusBadRequest, "Значение показателя не может быть пустым")
+			return
+		}
 	}
+
+	// Пустая строка в необязательных полях означает очистку (NULL),
+	// а не «оставить как было»: иначе пользователь не может удалить
+	// единицу, референс или дату, ошибочно распознанные из бланка.
+	var unit, ref any
 	if in.Unit != nil {
-		unit = *in.Unit
+		unit = nullableStr(*in.Unit)
 	}
 	if in.ReferenceRange != nil {
-		ref = *in.ReferenceRange
+		ref = nullableStr(*in.ReferenceRange)
 	}
 	var testDate any
 	if in.TestDate != nil {
-		testDate = parseDateOrNil(*in.TestDate)
+		raw := strings.TrimSpace(*in.TestDate)
+		if raw != "" {
+			testDate = parseDateOrNil(raw)
+			if testDate == nil {
+				httpx.Error(w, http.StatusBadRequest, "Некорректная дата анализа")
+				return
+			}
+		}
 	}
 
 	tag, err := a.db.Pool.Exec(r.Context(),
 		`UPDATE lab_indicators SET
-		    name = COALESCE($1, name),
-		    value = COALESCE($2, value),
-		    unit = COALESCE($3, unit),
-		    reference_range = COALESCE($4, reference_range),
-		    test_date = COALESCE($5, test_date),
+		    name = CASE WHEN $1::boolean THEN $2::varchar ELSE name END,
+		    value = CASE WHEN $3::boolean THEN $4::varchar ELSE value END,
+		    unit = CASE WHEN $5::boolean THEN $6::varchar ELSE unit END,
+		    reference_range = CASE WHEN $7::boolean THEN $8::varchar ELSE reference_range END,
+		    test_date = CASE WHEN $9::boolean THEN $10::date ELSE test_date END,
 		    updated_at = CURRENT_TIMESTAMP
-		 WHERE id=$6 AND user_id=$7`,
-		name, value, unit, ref, testDate, iid, id)
+		 WHERE id=$11 AND user_id=$12`,
+		in.Name != nil, name,
+		in.Value != nil, value,
+		in.Unit != nil, unit,
+		in.ReferenceRange != nil, ref,
+		in.TestDate != nil, testDate,
+		iid, id)
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось обновить показатель")
 		return

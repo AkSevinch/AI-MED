@@ -2,7 +2,6 @@ package ai
 
 import (
 	"context"
-	"strings"
 )
 
 // Коды показателей MVP (SRS FR6)
@@ -31,16 +30,16 @@ var SupportedIndicators = map[string]string{
 	CodeSodium:           "Натрий",
 }
 
-// DefaultReference — типовые референсные диапазоны для показателей MVP.
-// Используются, когда в бланке анализов референс не указан (FR8).
+// DefaultReference — справочные диапазоны для подсказки в каталоге.
+// Не подставляются в данные пользователя: статус считается только по референсу из бланка.
 var DefaultReference = map[string]string{
 	CodeTotalCholesterol: "<5,2",
 	CodeLDL:              "<3,0",
 	CodeHDL:              ">1,0",
 	CodeTriglycerides:    "<1,7",
-	CodeGlucose:          "3,9–5,6",
-	CodeHbA1c:            "<6,0",
-	CodeCreatinine:       "59–104",
+	CodeGlucose:          "3,9–5,9",
+	CodeHbA1c:            "4,0–6,0",
+	CodeCreatinine:       "53–97",
 	CodePotassium:        "3,5–5,1",
 	CodeSodium:           "136–145",
 }
@@ -56,15 +55,6 @@ var DefaultUnit = map[string]string{
 	CodeCreatinine:       "мкмоль/л",
 	CodePotassium:        "ммоль/л",
 	CodeSodium:           "ммоль/л",
-}
-
-// ReferenceFor возвращает указанный в бланке референс, а при его отсутствии —
-// типовой диапазон для этого кода показателя
-func ReferenceFor(code, extracted string) string {
-	if s := strings.TrimSpace(extracted); s != "" {
-		return s
-	}
-	return DefaultReference[code]
 }
 
 // ExtractedIndicator — одно лабораторное значение

@@ -74,8 +74,11 @@ export default function AnalysisPage() {
   const [manualCode, setManualCode] = useState("");
   const [manualValue, setManualValue] = useState("");
   const [manualDate, setManualDate] = useState("");
+  const [manualRef, setManualRef] = useState("");
   const [savingManual, setSavingManual] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  const pollingRef = useRef<Set<number>>(new Set());
 
   const loadDocs = useCallback(async () => {
     try {
@@ -120,13 +123,67 @@ export default function AnalysisPage() {
     }
   }, []);
 
+  const pollDocument = useCallback(
+    async (id: number) => {
+      if (pollingRef.current.has(id)) return;
+      pollingRef.current.add(id);
+      try {
+        for (let attempt = 0; attempt < 20; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          let status = "processing";
+          try {
+            const res = await api.get<{ status: string }>(`/api/documents/${id}/status`);
+            status = res.status;
+          } catch {
+            break;
+          }
+          setDocs((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
+          setSelected((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
+          if (status === "processing") continue;
+
+          await loadDocs();
+          if (selectedIdRef.current === id) {
+            setLoadingIndicators(true);
+            try {
+              setIndicators(await api.get<Indicator[]>(`/api/documents/${id}/indicators`));
+            } catch (e) {
+              setMessage({ kind: "error", text: (e as Error).message });
+            } finally {
+              setLoadingIndicators(false);
+            }
+          }
+          if (status === "failed") {
+            setMessage({
+              kind: "error",
+              text: "Не удалось распознать документ. Добавьте показатели вручную или загрузите другой файл.",
+            });
+          }
+          return;
+        }
+        setMessage({
+          kind: "info",
+          text: "Документ всё ещё обрабатывается. Обновите список позже.",
+        });
+      } finally {
+        pollingRef.current.delete(id);
+      }
+    },
+    [loadDocs],
+  );
+
   const selectDoc = useCallback(
     (doc: Doc) => {
+      selectedIdRef.current = doc.id;
       setSelected(doc);
       setMessage(null);
+      if (doc.status === "processing") {
+        setIndicators([]);
+        void pollDocument(doc.id);
+        return;
+      }
       loadIndicators(doc);
     },
-    [loadIndicators],
+    [loadIndicators, pollDocument],
   );
 
   const upload = useCallback(
@@ -136,14 +193,12 @@ export default function AnalysisPage() {
       try {
         const form = new FormData();
         form.append("file", file);
-        const res = await api.post<{ document: Doc; indicators: Indicator[]; warning?: string }>(
-          "/api/documents",
-          form,
-        );
-        if (res.warning) setMessage({ kind: "info", text: res.warning });
-        await loadDocs();
+        const res = await api.post<{ document: Doc }>("/api/documents", form);
+        selectedIdRef.current = res.document.id;
         setSelected(res.document);
-        setIndicators(res.indicators ?? []);
+        setIndicators([]);
+        await loadDocs();
+        void pollDocument(res.document.id);
       } catch (e) {
         setMessage({ kind: "error", text: (e as Error).message });
       } finally {
@@ -151,7 +206,7 @@ export default function AnalysisPage() {
         if (fileRef.current) fileRef.current.value = "";
       }
     },
-    [loadDocs],
+    [loadDocs, pollDocument],
   );
 
   const removeDoc = async (id: number) => {
@@ -228,10 +283,12 @@ export default function AnalysisPage() {
         code: manualCode,
         value: manualValue.trim(),
         unit: catalog.find((c) => c.code === manualCode)?.unit ?? "",
+        reference_range: manualRef.trim(),
         test_date: manualDate,
       });
       setMessage({ kind: "info", text: "Показатель добавлен со статусом «Ввёл пользователь»" });
       setManualValue("");
+      setManualRef("");
       await loadManual();
     } catch (e) {
       setMessage({ kind: "error", text: (e as Error).message });
@@ -329,7 +386,7 @@ export default function AnalysisPage() {
             <>
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <span className="text-sm font-medium text-primary">
-                Распознавание документа…
+                Загрузка документа…
               </span>
             </>
           ) : (
@@ -482,12 +539,24 @@ export default function AnalysisPage() {
 
               {selected && !loadingIndicators && indicators.length === 0 && (
                 <div className="flex flex-col items-center py-20 text-center text-muted-foreground">
-                  <FlaskConical className="mb-3 h-8 w-8" />
-                  <p className="text-sm">
-                    {selected.status === "failed"
-                      ? "Не удалось распознать показатели в этом документе"
-                      : "Показатели не найдены"}
-                  </p>
+                  {selected.status === "processing" ? (
+                    <>
+                      <Loader2 className="mb-3 h-8 w-8 animate-spin text-primary" />
+                      <p className="text-sm">Распознаём документ…</p>
+                      <p className="mt-1 text-xs">
+                        Обычно это занимает до 20 секунд
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <FlaskConical className="mb-3 h-8 w-8" />
+                      <p className="text-sm">
+                        {selected.status === "failed"
+                          ? "Не удалось распознать показатели в этом документе"
+                          : "Показатели не найдены"}
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -540,6 +609,7 @@ export default function AnalysisPage() {
                           <TableCell className="p-1">
                             <CellInput
                               value={ind.reference_range}
+                              placeholder="не указан"
                               aria-label="Референсный диапазон"
                               onChange={(e) =>
                                 updateIndicatorLocal(ind.id, {
@@ -624,7 +694,7 @@ export default function AnalysisPage() {
         </div>
 
         <div className="border-b border-border bg-muted/30 p-5">
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-5">
             <select
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
@@ -645,6 +715,18 @@ export default function AnalysisPage() {
               value={manualValue}
               onChange={(e) => setManualValue(e.target.value)}
               aria-label="Значение"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+            <input
+              type="text"
+              placeholder={
+                catalog.find((c) => c.code === manualCode)?.reference_range
+                  ? `Референс, напр. ${catalog.find((c) => c.code === manualCode)?.reference_range}`
+                  : "Референс (необязательно)"
+              }
+              value={manualRef}
+              onChange={(e) => setManualRef(e.target.value)}
+              aria-label="Референс из бланка"
               className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
             <input

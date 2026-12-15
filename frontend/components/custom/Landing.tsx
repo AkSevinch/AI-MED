@@ -1,24 +1,16 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type ComponentType,
-} from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   ArrowRight,
-  CheckCircle2,
   ClipboardCheck,
   FileCheck2,
   FileText,
-  HeartPulse,
-  LineChart,
   Lock,
   Menu,
-  MessageSquare,
+  Play,
+  Pause,
   ShieldCheck,
   Sparkles,
   Upload,
@@ -27,224 +19,171 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeToggle from "@/components/custom/ThemeToggle";
+import Footer from "@/components/custom/Footer";
 import "./landing.css";
 
 const NAV = [
   { label: "Возможности", href: "#features" },
   { label: "Как это работает", href: "#how-it-works" },
-  { label: "Безопасность", href: "#security" },
   { label: "Вопросы", href: "#faq" },
 ];
 
-type Icon = ComponentType<{ className?: string }>;
-
-const FACTS: { icon: Icon; value: string; label: string }[] = [
-  { icon: FileText, value: "PDF, JPG, PNG, DOCX", label: "Форматы бланков" },
-  { icon: Sparkles, value: "GigaChat", label: "Распознавание и обзор" },
-  { icon: ClipboardCheck, value: "Ручная проверка", label: "Перед сводкой" },
-  { icon: ShieldCheck, value: "Только для вас", label: "Данные привязаны к аккаунту" },
+const PROMO = [
+  {
+    label: "Анализы",
+    title: "Анализы в одной сводке",
+    cta: "Начать",
+    href: "/register",
+    image: "/brand/aivita/mascot.jpg",
+    imageAlt: "AI MED",
+    tone: "clay",
+  },
+  {
+    label: "Распознавание",
+    title: "Распознавание с проверкой",
+    cta: "Загрузить бланк",
+    href: "/register",
+    image: "/brand/aivita/healthy-plate.svg",
+    imageAlt: "",
+    tone: "green",
+  },
+  {
+    label: "Приватность",
+    title: "Только ваши данные",
+    cta: "Создать аккаунт",
+    href: "/register",
+    image: "/brand/aivita/khan-atlas.jpg",
+    imageAlt: "",
+    tone: "navy",
+  },
 ];
 
-const FEATURES: { icon: Icon; title: string; text: string }[] = [
+const FEATURES = [
   {
     icon: Upload,
-    title: "Загрузка бланков",
-    text: "PDF, JPG, JPEG, PNG и DOCX. Оригинал сохраняется и остаётся доступен вам.",
+    title: "Загрузка",
+    text: "PDF, фото или DOCX.",
   },
   {
     icon: Sparkles,
-    title: "ИИ-распознавание",
-    text: "Показатели извлекаются из бланка с помощью GigaChat. Перед сводкой вы проверяете каждое значение.",
+    title: "Распознавание",
+    text: "Показатели, единицы, референсы.",
   },
   {
     icon: ClipboardCheck,
+    title: "Проверка",
+    text: "Вы подтверждаете каждое значение.",
+  },
+  {
+    icon: FileText,
+    title: "Сводка",
+    text: "История и отклонения в одном месте.",
+  },
+];
+
+const STEPS = [
+  { title: "Создайте аккаунт" },
+  { title: "Загрузите бланк" },
+  { title: "Подтвердите показатели" },
+];
+
+const SAFETY = [
+  {
+    icon: UserCheck,
     title: "Ручное подтверждение",
-    text: "Проверьте, исправьте или удалите показатель. Без вашего подтверждения он не попадёт в сводку.",
   },
   {
-    icon: LineChart,
-    title: "Отклонения от референса",
-    text: "Сводка подсвечивает значения, которые выходят за пределы референсного диапазона.",
+    icon: Lock,
+    title: "Только ваши данные",
   },
   {
-    icon: Activity,
-    title: "Домашние измерения",
-    text: "Давление, пульс и вес — рядом с лабораторными показателями в одной истории.",
-  },
-  {
-    icon: MessageSquare,
-    title: "ИИ-обзор и чат",
-    text: "Короткий обзор и вопросы по уже подтверждённым данным — без диагнозов и назначений.",
+    icon: ShieldCheck,
+    title: "Без диагнозов",
   },
 ];
 
-const STEPS: { title: string; text: string }[] = [
-  {
-    title: "Создайте аккаунт",
-    text: "Зарегистрируйтесь и дайте согласие на обработку данных.",
-  },
-  {
-    title: "Загрузите бланк",
-    text: "PDF, фото или DOCX. Файл сохранится в вашем профиле.",
-  },
-  {
-    title: "Проверьте показатели",
-    text: "ИИ предложит значения, вы подтвердите или исправите их.",
-  },
-  {
-    title: "Смотрите сводку",
-    text: "Отклонения от референса и короткий обзор в одном месте.",
-  },
-];
-
-const SECURITY_POINTS: { icon: Icon; text: string }[] = [
-  { icon: Lock, text: "Пароли хранятся как bcrypt-хеш, сессии — в подписанной cookie." },
-  { icon: UserCheck, text: "Каждая запись привязана к вашему аккаунту и недоступна другим." },
-  { icon: FileCheck2, text: "В сводку попадают только подтверждённые или введённые вручную показатели." },
-  { icon: ShieldCheck, text: "Основные данные открываются после согласия на обработку." },
-];
-
-const NOT_DOING = [
-  "Не ставит диагнозы.",
-  "Не назначает и не отменяет лекарства.",
-  "Не анализирует снимки УЗИ, КТ, МРТ, ЭКГ и рентген.",
-  "Не заменяет консультацию врача.",
-];
-
-const FAQ: { q: string; a: string }[] = [
+const FAQ = [
   {
     q: "AI MED заменяет врача?",
-    a: "Нет. Сервис собирает и структурирует ваши данные, но не ставит диагнозы, не назначает лечение и не заменяет консультацию специалиста.",
+    a: "Нет. Это информационный сервис.",
   },
   {
     q: "Какие файлы можно загрузить?",
-    a: "PDF, JPG, JPEG, PNG и DOCX. Оригинал файла сохраняется и доступен только вам.",
+    a: "PDF, JPG, PNG и DOCX.",
   },
   {
-    q: "Кто обрабатывает данные?",
-    a: "Распознавание бланков и ИИ-обзор выполняет GigaChat. Ключ доступа хранится на сервере и не передаётся в браузер.",
-  },
-  {
-    q: "Можно ли исправить распознанные показатели?",
-    a: "Да. Перед подтверждением показатель можно отредактировать или удалить. В сводку попадают только подтверждённые и введённые вручную значения.",
+    q: "Можно ли исправить показатели?",
+    a: "Да, до подтверждения.",
   },
   {
     q: "Кто видит мои данные?",
-    a: "Только вы. Все записи привязаны к аккаунту и недоступны другим пользователям.",
-  },
-  {
-    q: "Как считается отклонение от нормы?",
-    a: "Значение сравнивается с референсным диапазоном, указанным в бланке или заданным для показателя. Это справочная информация, а не диагноз.",
+    a: "Только вы.",
   },
 ];
 
-function delay(value: string): CSSProperties {
-  return { "--d": value } as CSSProperties;
-}
-
 function Brand() {
   return (
-    <Link href="#top" className="flex items-center gap-2.5" aria-label="AI MED">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <HeartPulse className="h-5 w-5" />
-      </span>
-      <span className="font-display text-lg font-semibold tracking-tight text-foreground">
+    <Link href="#top" className="flex items-center gap-3" aria-label="AI MED">
+      <img
+        src="/brand/aivita/icon.png"
+        alt=""
+        width={42}
+        height={42}
+        className="h-[42px] w-[42px] rounded-[13px]"
+      />
+      <span className="text-[1.15rem] font-black tracking-[0.16em] text-foreground">
         AI MED
       </span>
     </Link>
   );
 }
 
-function SectionHeading({
-  eyebrow,
-  title,
-  text,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-}) {
+function ChatPhone() {
   return (
-    <div className="mx-auto mb-12 max-w-2xl text-center">
-      <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">
-        {eyebrow}
-      </p>
-      <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-        {title}
-      </h2>
-      <p className="mt-4 text-muted-foreground">{text}</p>
-    </div>
-  );
-}
-
-function SummaryPreview() {
-  const rows = [
-    { name: "Гемоглобин", value: "142 г/л", status: "Норма", ok: true },
-    { name: "Холестерин ЛПНП", value: "4,1 ммоль/л", status: "Выше нормы", ok: false },
-    { name: "Артериальное давление", value: "128/82", status: "Норма", ok: true },
-  ];
-
-  return (
-    <div className="relative mx-auto w-full max-w-md" aria-hidden="true">
-      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-primary/20 via-success/10 to-transparent blur-2xl" />
-
-      <div className="surface relative overflow-hidden p-5 sm:p-6">
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="font-display text-base font-semibold text-foreground">
-              Сводка здоровья
-            </p>
-            <p className="text-xs text-muted-foreground">Обновлено сегодня</p>
-          </div>
-          <span className="status-chip border-primary/20 bg-primary/10 text-primary">
-            Пример
-          </span>
+    <div className="chat-phone" aria-label="Пример диалога с AI MED">
+      <div className="chat-phone-head">
+        <img
+          src="/brand/aivita/mascot-128.jpg"
+          alt=""
+          width={128}
+          height={128}
+        />
+        <div>
+          <b>AI MED</b>
+          <span>на связи</span>
         </div>
-
-        <div className="space-y-1">
-          {rows.map((row) => (
-            <div
-              key={row.name}
-              className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/60"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {row.name}
-                </p>
-                <p className="text-sm text-muted-foreground">{row.value}</p>
-              </div>
-              <span
-                className={
-                  "status-chip shrink-0 " +
-                  (row.ok
-                    ? "border-success/20 bg-success/10 text-success"
-                    : "border-warning/20 bg-warning/10 text-warning")
-                }
-              >
-                {row.status}
-              </span>
-            </div>
-          ))}
+      </div>
+      <div className="chat-phone-body">
+        <div className="chat-me">
+          Что значит «холестерин ЛПНП 4,1»?
         </div>
-
-        <div className="mt-5 rounded-lg border border-border bg-muted/40 p-3">
-          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Подтверждено вами</span>
-            <span className="font-medium text-foreground">9 из 12</span>
+        <div className="chat-row">
+          <img
+            src="/brand/aivita/mascot-128.jpg"
+            alt=""
+            width={128}
+            height={128}
+          />
+          <div className="chat-ai">
+            Референс до 3,4 ммоль/л. Значение выше нормы.
+            Это не диагноз. Обсудите результат с врачом.
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-border">
-            <div className="h-full w-3/4 rounded-full bg-success" />
+        </div>
+        <div className="chat-row">
+          <img
+            src="/brand/aivita/mascot-128.jpg"
+            alt=""
+            width={128}
+            height={128}
+          />
+          <div className="chat-ai warn">
+            При боли в груди, одышке или слабости обратитесь за помощью.
           </div>
         </div>
       </div>
-
-      <div className="surface absolute -right-3 top-16 hidden items-center gap-2 px-3 py-2 text-xs font-medium text-foreground sm:flex">
-        <ShieldCheck className="h-4 w-4 text-success" />
-        Проверено вами
-      </div>
-      <div className="surface absolute -left-4 bottom-20 hidden items-center gap-2 px-3 py-2 text-xs font-medium text-foreground sm:flex">
-        <Sparkles className="h-4 w-4 text-primary" />
-        ИИ распознал 12 показателей
+      <div className="chat-input">
+        <span>Спросите о здоровье…</span>
+        <i />
       </div>
     </div>
   );
@@ -252,6 +191,8 @@ function SummaryPreview() {
 
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -268,7 +209,7 @@ export default function Landing() {
   }, [menuOpen]);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 900px)");
     const onChange = () => {
       if (mq.matches) setMenuOpen(false);
     };
@@ -276,19 +217,28 @@ export default function Landing() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  useEffect(() => {
+    if (paused) return;
+    const id = window.setInterval(
+      () => setSlide((i) => (i + 1) % PROMO.length),
+      7000,
+    );
+    return () => window.clearInterval(id);
+  }, [paused]);
+
   return (
     <div id="top" className="lp min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+      <header className="lp-header">
+        <div className="mx-auto flex h-[4.75rem] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           <Brand />
 
-          <nav aria-label="Основная навигация" className="hidden md:block">
-            <ul className="flex items-center gap-1">
+          <nav aria-label="Основная навигация" className="hidden xl:block">
+            <ul className="flex items-center gap-7">
               {NAV.map((item) => (
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="text-sm font-extrabold text-foreground/72 transition-colors hover:text-primary"
                   >
                     {item.label}
                   </a>
@@ -297,20 +247,20 @@ export default function Landing() {
             </ul>
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2.5 xl:flex">
             <ThemeToggle />
             <Button variant="ghost" asChild>
               <Link href="/login">Войти</Link>
             </Button>
-            <Button variant="cta" asChild>
+            <Button asChild>
               <Link href="/register">
-                Начать бесплатно
+                Начать
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <ThemeToggle />
             <Button
               type="button"
@@ -329,28 +279,28 @@ export default function Landing() {
         {menuOpen && (
           <div
             id="lp-mobile-nav"
-            className="border-t border-border bg-background md:hidden"
+            className="border-t border-border/60 bg-background/95 backdrop-blur-xl xl:hidden"
           >
-            <nav aria-label="Мобильная навигация" className="mx-auto max-w-6xl px-6 py-4">
+            <nav aria-label="Мобильная навигация" className="px-4 py-4">
               <ul className="space-y-1">
                 {NAV.map((item) => (
                   <li key={item.href}>
                     <a
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
-                      className="flex h-11 items-center rounded-lg px-3 text-base font-medium text-foreground transition-colors hover:bg-accent"
+                      className="flex h-11 items-center rounded-full px-4 text-base font-extrabold text-foreground transition-colors hover:bg-accent"
                     >
                       {item.label}
                     </a>
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 grid gap-2 border-t border-border pt-4">
+              <div className="mt-4 grid gap-2 border-t border-border/60 pt-4">
                 <Button variant="outline" asChild>
                   <Link href="/login">Войти</Link>
                 </Button>
-                <Button variant="cta" asChild>
-                  <Link href="/register">Начать бесплатно</Link>
+                <Button asChild>
+                  <Link href="/register">Начать</Link>
                 </Button>
               </div>
             </nav>
@@ -359,124 +309,145 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="relative overflow-hidden border-b border-border/60">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-            <div className="lp-grid absolute inset-0" />
-            <div className="absolute -top-32 right-0 h-96 w-96 rounded-full bg-primary/15 blur-3xl" />
-            <div className="absolute bottom-0 left-1/4 h-72 w-72 rounded-full bg-success/10 blur-3xl" />
-          </div>
-
-          <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 sm:py-20 lg:grid-cols-2 lg:gap-10 lg:py-24">
-            <div>
-              <div
-                className="lp-appear inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
-                style={delay("0.05s")}
-              >
-                <HeartPulse className="h-3.5 w-3.5" />
-                Личная сводка здоровья
-              </div>
-
-              <h1
-                className="lp-appear mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
-                style={delay("0.12s")}
-              >
-                Соберите здоровье в{" "}
-                <span className="text-primary">одну понятную сводку.</span>
-              </h1>
-
-              <p
-                className="lp-appear mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
-                style={delay("0.2s")}
-              >
-                Загружайте бланки анализов, проверяйте распознанные показатели и
-                следите за отклонениями от референса. В сводку попадает только
-                то, что вы подтвердили.
-              </p>
-
-              <div
-                className="lp-appear mt-7 flex flex-col gap-3 sm:flex-row"
-                style={delay("0.28s")}
-              >
-                <Button variant="cta" size="lg" asChild>
-                  <Link href="/register">
-                    Начать бесплатно
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button variant="outline" size="lg" asChild>
-                  <Link href="/login">Войти</Link>
-                </Button>
-              </div>
-
-              <p
-                className="lp-appear mt-4 text-xs text-muted-foreground"
-                style={delay("0.34s")}
-              >
-                Распознавание выполняет GigaChat — показатели попадают в сводку после вашего подтверждения.
-              </p>
-
-              <ul
-                className="lp-appear mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"
-                style={delay("0.4s")}
-              >
-                {["Ручное подтверждение", "Данные только у вас", "Не заменяет врача"].map(
-                  (item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-success" />
-                      {item}
-                    </li>
-                  ),
-                )}
-              </ul>
-            </div>
-
-            <div className="lp-appear" style={delay("0.3s")}>
-              <SummaryPreview />
-            </div>
-          </div>
-        </section>
-
-        <section aria-label="Факты о сервисе" className="border-b border-border/60 bg-card/60">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-6 py-8 sm:grid-cols-2 lg:grid-cols-4">
-            {FACTS.map(({ icon: Icon, value, label }) => (
-              <div key={label} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {value}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="features" className="scroll-mt-24 py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <SectionHeading
-              eyebrow="Возможности"
-              title="Всё, чтобы навести порядок в данных о здоровье"
-              text="От загрузки бланка до личной сводки — без ручных таблиц и потерянных файлов."
-            />
-
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map(({ icon: Icon, title, text }) => (
+        <section className="px-3 pt-4 sm:px-6 lg:px-10">
+          <div className="tile grain promo-tray mx-auto max-w-[1440px] p-2.5 sm:p-3.5">
+            <div className="well promo-screen">
+              {PROMO.map((item, i) => (
                 <article
-                  key={title}
-                  className="surface group p-6 transition-shadow duration-200 hover:shadow-md"
+                  key={item.label}
+                  className={`promo-slide ${i === slide ? "is-on" : ""} promo-${item.tone}`}
+                  aria-hidden={i !== slide}
                 >
-                  <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <div className="promo-art">
+                    <img src={item.image} alt={item.imageAlt} />
+                  </div>
+                  <div className="promo-copy">
+                    <h2>{item.title}</h2>
+                    <Link href={item.href} className="promo-cta">
+                      {item.cta}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+
+              <button
+                type="button"
+                className="promo-arrow prev"
+                aria-label="Предыдущий слайд"
+                onClick={() =>
+                  setSlide((i) => (i - 1 + PROMO.length) % PROMO.length)
+                }
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                className="promo-arrow next"
+                aria-label="Следующий слайд"
+                onClick={() => setSlide((i) => (i + 1) % PROMO.length)}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+
+              <div className="promo-bar">
+                <div className="promo-dots" role="tablist" aria-label="Слайды">
+                  {PROMO.map((item, i) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === slide}
+                      aria-label={item.label}
+                      className={i === slide ? "on" : ""}
+                      onClick={() => setSlide(i)}
+                    >
+                      <i />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="promo-pause"
+                  aria-label={paused ? "Продолжить слайды" : "Пауза"}
+                  onClick={() => setPaused((v) => !v)}
+                >
+                  {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="hero-intro mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:px-10 lg:py-20">
+          <div>
+            <h1 className="title-display">
+              AI MED
+              <br />
+              <span className="serif-accent">помощник по анализам</span>
+            </h1>
+            <p className="copy-soft mt-6 max-w-xl">
+              Загрузите бланк. Соберу показатели и покажу отклонения.
+            </p>
+            <div className="mt-8">
+              <Button size="lg" asChild>
+                <Link href="/register">
+                  Начать
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="hero-portrait panel grain">
+              <img
+                src="/brand/aivita/mascot.jpg"
+                alt="AI MED"
+                width={1024}
+                height={1024}
+                className="hero-portrait-img"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section id="assistant" className="px-4 pb-4 sm:px-6 lg:px-10">
+          <div className="ikat-night panel grain mx-auto flex max-w-[1440px] flex-col gap-10 px-6 py-10 sm:px-10 lg:flex-row lg:items-center lg:gap-14 lg:px-14 lg:py-14">
+            <div className="flex-1">
+              <h2 className="title-section text-white">
+                Простые ответы{" "}
+                <span className="serif-accent">по вашим данным</span>
+              </h2>
+              <p className="mt-5 max-w-2xl text-[1.05rem] leading-relaxed text-white/72">
+                Разберу показатели и подскажу, что обсудить с врачом.
+              </p>
+              <Button size="lg" className="mt-7" asChild>
+                <Link href="/register">
+                  Спросить AI MED
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+            <ChatPhone />
+          </div>
+        </section>
+
+        <section id="features" className="px-4 py-14 sm:px-6 lg:px-10 lg:py-20">
+          <div className="tile grain mx-auto max-w-[1440px] p-5 sm:p-8 lg:p-12">
+            <h2 className="title-section max-w-4xl">
+              Что AI MED делает{" "}
+              <span className="serif-accent">для вас</span>
+            </h2>
+
+            <div className="hooks-grid mt-8">
+              {FEATURES.map(({ icon: Icon, title, text }) => (
+                <article key={title} className="hook-card">
+                  <span className="hook-icon well">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="font-display text-lg font-semibold text-foreground">
-                    {title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {text}
-                  </p>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
                 </article>
               ))}
             </div>
@@ -485,189 +456,119 @@ export default function Landing() {
 
         <section
           id="how-it-works"
-          className="scroll-mt-24 border-y border-border/60 bg-card/60 py-16 sm:py-20"
+          className="px-4 pb-14 sm:px-6 lg:px-10 lg:pb-20"
         >
-          <div className="mx-auto max-w-6xl px-6">
-            <SectionHeading
-              eyebrow="Как это работает"
-              title="Четыре шага до понятной картины"
-              text="Вы контролируете каждый показатель: до подтверждения он остаётся черновиком."
-            />
-
-            <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {STEPS.map((step, index) => (
-                <li key={step.title} className="surface relative p-6">
-                  <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-semibold text-primary">
-                    {index + 1}
-                  </span>
-                  <h3 className="font-display text-base font-semibold text-foreground">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {step.text}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section id="security" className="scroll-mt-24 py-16 sm:py-20">
-          <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-2 lg:items-start">
-            <div>
-              <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">
-                Безопасность
-              </p>
-              <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Данные о здоровье — только ваши
+          <div className="tile grain mx-auto flex max-w-[1440px] flex-col items-center gap-8 p-6 sm:p-9 lg:flex-row lg:gap-14 lg:p-12">
+            <div className="flex-1">
+              <h2 className="title-section">
+                Три шага{" "}
+                <span className="serif-accent serif-accent-green">до сводки</span>
               </h2>
-              <p className="mt-4 text-muted-foreground">
-                Доступ к записям идёт через подписанную cookie-сессию. Пароли
-                хранятся как bcrypt-хеш, а каждая запись привязана к вашему
-                аккаунту.
-              </p>
-
-              <ul className="mt-6 space-y-4">
-                {SECURITY_POINTS.map(({ icon: Icon, text }) => (
-                  <li key={text} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-md bg-success/10 text-success">
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-sm leading-relaxed text-muted-foreground">
-                      {text}
-                    </span>
+              <ol className="steps-list mt-6">
+                {STEPS.map((step, index) => (
+                  <li key={step.title}>
+                    <span className="step-num">{index + 1}</span>
+                    <div>
+                      <h3>{step.title}</h3>
+                    </div>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
-
-            <div className="surface p-6 sm:p-8">
-              <div className="mb-4 flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-primary" />
-                <h3 className="font-display text-lg font-semibold text-foreground">
-                  Важно понимать
-                </h3>
-              </div>
-              <ul className="space-y-3">
-                {NOT_DOING.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-warning"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-                AI MED — информационный сервис. Он не является медицинским
-                изделием и не заменяет консультацию врача.
-              </p>
+            <div className="nutrition-art">
+              <img
+                src="/brand/aivita/healthy-plate.svg"
+                alt="Иллюстрация здоровья: тарелка, вода и полезные продукты"
+                width={520}
+                height={440}
+              />
             </div>
           </div>
         </section>
 
-        <section
-          id="faq"
-          className="scroll-mt-24 border-t border-border/60 bg-card/60 py-16 sm:py-20"
-        >
-          <div className="mx-auto max-w-3xl px-6">
-            <SectionHeading
-              eyebrow="Вопросы"
-              title="Частые вопросы"
-              text="Коротко о том, как сервис работает с вашими данными."
-            />
+        <section id="security" className="px-4 pb-14 sm:px-6 lg:px-10 lg:pb-20">
+          <div className="ikat-night panel grain mx-auto max-w-[1440px] px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+            <h2 className="title-section max-w-3xl text-white">
+              Данные остаются{" "}
+              <span className="serif-accent">вашими</span>
+            </h2>
+            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+              {SAFETY.map(({ icon: Icon, title }) => (
+                <div
+                  key={title}
+                  className="rounded-[1.35rem] border border-white/10 bg-[#17142e]/55 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,.08)]"
+                >
+                  <Icon className="h-5 w-5 text-[#d69aa0]" />
+                  <h3 className="mt-4 text-base font-extrabold text-white">
+                    {title}
+                  </h3>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-            <div className="divide-y divide-border rounded-xl border border-border bg-card px-5">
-              {FAQ.map(({ q, a }) => (
-                <details key={q} className="lp-faq group py-4">
-                  <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+        <section id="faq" className="px-4 pb-14 sm:px-6 lg:px-10 lg:pb-20">
+          <div className="mx-auto max-w-4xl">
+            <h2 className="title-section">
+              Частые вопросы
+            </h2>
+            <div className="faq-list mt-7">
+              {FAQ.map(({ q, a }, i) => (
+                <details key={q} className="lp-faq tile" open={i === 0}>
+                  <summary>
                     {q}
-                    <span
-                      aria-hidden="true"
-                      className="lp-faq-icon flex h-6 w-6 flex-none items-center justify-center rounded-md border border-border text-muted-foreground transition-transform duration-200"
-                    >
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <path d="M8 3v10M3 8h10" strokeLinecap="round" />
+                    <span aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M6 9l6 6 6-6"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     </span>
                   </summary>
-                  <p className="mt-2 pr-10 text-sm leading-relaxed text-muted-foreground">
-                    {a}
-                  </p>
+                  <p>{a}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="py-16 sm:py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0e7490] to-[#075985] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10 blur-2xl"
+        <section className="px-4 pb-16 sm:px-6 lg:px-10 lg:pb-20">
+          <div className="clay-cta mx-auto flex max-w-[1440px] flex-col gap-6 overflow-hidden p-7 sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:p-12">
+            <div className="flex items-center gap-5">
+              <img
+                src="/brand/aivita/mascot-128.jpg"
+                alt=""
+                width={128}
+                height={128}
+                className="hidden h-20 w-20 rounded-[1.6rem] object-cover object-[50%_18%] shadow-[0_0_0_1px_rgba(255,255,255,.25)] sm:block"
               />
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                Начните собирать свою сводку здоровья
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
-                Регистрация занимает минуту. Показатели попадают в сводку
-                только после вашего подтверждения.
-              </p>
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                <Button size="lg" asChild className="bg-white text-[#0e7490] hover:bg-white/90">
-                  <Link href="/register">
-                    Создать аккаунт
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  asChild
-                  className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                >
-                  <Link href="/login">У меня есть аккаунт</Link>
-                </Button>
+              <div>
+                <h2 className="text-3xl font-black tracking-[-0.03em] text-white sm:text-4xl">
+                  Соберите здоровье в{" "}
+                  <span className="serif-accent serif-accent-on-clay">одну сводку</span>
+                </h2>
               </div>
             </div>
+            <Button
+              size="lg"
+              asChild
+              className="bg-white text-[#8c555c] hover:bg-white/90"
+            >
+              <Link href="/register">
+                Создать аккаунт
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:grid-cols-3">
-          <div className="space-y-3">
-            <Brand />
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Единая сводка здоровья: анализы, измерения и история — в одном
-              месте.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-foreground">Важно</p>
-            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Сервис не ставит диагнозы, не назначает лечение и не заменяет
-              консультацию врача. Сводка носит информационный характер.
-            </p>
-          </div>
-
-          <div className="space-y-3 md:text-right">
-            <p className="text-sm font-semibold text-foreground">Приватность</p>
-            <p className="text-sm leading-relaxed text-muted-foreground md:ml-auto md:max-w-xs">
-              Данные привязаны к вашему аккаунту и видны только вам.
-            </p>
-            <p className="pt-2 text-xs text-muted-foreground">
-              © {new Date().getFullYear()} AI MED
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

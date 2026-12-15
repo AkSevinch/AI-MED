@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -7,8 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Figtree", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-main);
+  --font-display: var(--font-main);
+  --font-serif: var(--font-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,146 +44,208 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1.25rem;
 
-  /* спокойный cyan + health green, клинический стиль */
-  --background: #f5fafb;
-  --foreground: #164e63;
+  /* AIVITA soft-3D: warm ceramic wall, clay, sky, navy */
+  --background: #e7e1d7;
+  --foreground: #3a3646;
 
-  --card: #ffffff;
-  --card-foreground: #164e63;
-  --popover: #ffffff;
-  --popover-foreground: #164e63;
+  --card: #fcfbf8;
+  --card-foreground: #3a3646;
+  --popover: #fcfbf8;
+  --popover-foreground: #3a3646;
 
-  --primary: #0e7490;
+  --primary: #a86a72;
   --primary-foreground: #ffffff;
 
-  --secondary: #e6f1f4;
-  --secondary-foreground: #164e63;
+  --secondary: #efebe3;
+  --secondary-foreground: #3a3646;
 
-  --muted: #eef5f7;
-  --muted-foreground: #4a6572;
+  --muted: #f5f2ec;
+  --muted-foreground: #6b6577;
 
-  --accent: #e0f2f6;
-  --accent-foreground: #0e7490;
+  --accent: #f0e8de;
+  --accent-foreground: #8c555c;
 
-  --success: #047857;
+  --success: #3f7f50;
   --success-foreground: #ffffff;
-  --warning: #b45309;
+  --warning: #9a5b16;
   --warning-foreground: #ffffff;
-  --destructive: #dc2626;
+  --destructive: #b0474f;
   --destructive-foreground: #ffffff;
 
-  --border: #d9e8ed;
-  --input: #d9e8ed;
-  --ring: #0891b2;
+  --border: #d8d0c4;
+  --input: #d8d0c4;
+  --ring: #a86a72;
 
-  --chart-1: #0891b2;
-  --chart-2: #059669;
-  --chart-3: #2563eb;
-  --chart-4: #d97706;
-  --chart-5: #7c3aed;
+  --chart-1: #a86a72;
+  --chart-2: #3f7f50;
+  --chart-3: #5d92c4;
+  --chart-4: #b47b2f;
+  --chart-5: #7c6aa8;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #164e63;
-  --sidebar-primary: #0e7490;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e0f2f6;
-  --sidebar-accent-foreground: #0e7490;
-  --sidebar-border: #d9e8ed;
-  --sidebar-ring: #0891b2;
+  --sidebar: #2a2540;
+  --sidebar-foreground: #fcfbf8;
+  --sidebar-primary: #d69aa0;
+  --sidebar-primary-foreground: #2a2540;
+  --sidebar-accent: #3c3556;
+  --sidebar-accent-foreground: #fcfbf8;
+  --sidebar-border: #3c3556;
+  --sidebar-ring: #d69aa0;
+
+  --font-main: "Nunito", system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  --clay: #cc8a8f;
+  --clay-lt: #d69aa0;
+  --clay-dk: #b67982;
+  --clay-wall: #b67982;
+  --clay-sh: 116, 62, 70;
+  --sky: #6ba3d6;
+  --sky-lt: #86b8e1;
+  --sky-dk: #5d92c4;
+  --sky-wall: #5589b9;
+  --sky-sh: 38, 74, 112;
+  --navy: #2a2540;
+  --navy-lt: #3c3556;
+  --navy-dk: #241f38;
+  --navy-wall: #1e1a2c;
+  --navy-sh: 18, 14, 32;
+  --ink: #3a3646;
+  --ink-soft: #6b6577;
+  --wall: #e7e1d7;
+  --board: #f5f2ec;
+  --tile: #fcfbf8;
+  --lit: 255, 255, 255;
+  --shd: 150, 134, 116;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .dark {
-  --radius: 0.75rem;
+  --background: #17142e;
+  --foreground: #f6f1e8;
 
-  --background: #071418;
-  --foreground: #e6f1f4;
+  --card: #221e3e;
+  --card-foreground: #f6f1e8;
+  --popover: #221e3e;
+  --popover-foreground: #f6f1e8;
 
-  --card: #0d1e23;
-  --card-foreground: #e6f1f4;
-  --popover: #0d1e23;
-  --popover-foreground: #e6f1f4;
+  --primary: #d69aa0;
+  --primary-foreground: #2a2540;
 
-  --primary: #22b8d4;
-  --primary-foreground: #04222b;
+  --secondary: #2c2748;
+  --secondary-foreground: #f6f1e8;
 
-  --secondary: #143038;
-  --secondary-foreground: #cfe9f0;
+  --muted: #241f38;
+  --muted-foreground: #b8b0c2;
 
-  --muted: #10262c;
-  --muted-foreground: #8fb0ba;
+  --accent: #3c3556;
+  --accent-foreground: #f0c2c7;
 
-  --accent: #12333b;
-  --accent-foreground: #67e0f0;
-
-  --success: #10b981;
-  --success-foreground: #04241a;
-  --warning: #f59e0b;
-  --warning-foreground: #2a1a02;
-  --destructive: #f87171;
+  --success: #7fc08a;
+  --success-foreground: #13251a;
+  --warning: #e5b36b;
+  --warning-foreground: #2e1e04;
+  --destructive: #f08a90;
   --destructive-foreground: #2a0808;
 
-  --border: #1f3a42;
-  --input: #1f3a42;
-  --ring: #22b8d4;
+  --border: rgba(255, 255, 255, 0.14);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #d69aa0;
 
-  --chart-1: #22b8d4;
-  --chart-2: #34d399;
-  --chart-3: #60a5fa;
-  --chart-4: #fbbf24;
-  --chart-5: #a78bfa;
+  --chart-1: #d69aa0;
+  --chart-2: #7fc08a;
+  --chart-3: #86b8e1;
+  --chart-4: #e5b36b;
+  --chart-5: #b9a6e8;
 
-  --sidebar: #0a1a1f;
-  --sidebar-foreground: #e6f1f4;
-  --sidebar-primary: #22b8d4;
-  --sidebar-primary-foreground: #04222b;
-  --sidebar-accent: #12333b;
-  --sidebar-accent-foreground: #67e0f0;
-  --sidebar-border: #1f3a42;
-  --sidebar-ring: #22b8d4;
+  --sidebar: #1e1a2c;
+  --sidebar-foreground: #f6f1e8;
+  --sidebar-primary: #d69aa0;
+  --sidebar-primary-foreground: #2a2540;
+  --sidebar-accent: #2c2748;
+  --sidebar-accent-foreground: #f0c2c7;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #d69aa0;
+
+  --clay: #d69aa0;
+  --ink: #f6f1e8;
+  --ink-soft: #b8b0c2;
+  --wall: #17142e;
+  --board: #241f38;
+  --tile: #221e3e;
+  --lit: 255, 255, 255;
+  --shd: 8, 5, 18;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    background-color: var(--background);
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-sans);
+    min-height: 100vh;
+    font-family: var(--font-main);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(1200px 700px at 85% -10%, rgba(var(--lit), 0.2), transparent 62%),
+      radial-gradient(900px 520px at 0% 100%, rgba(var(--sky-sh), 0.05), transparent 70%);
+    background-attachment: fixed;
   }
+
   h1,
   h2,
   h3,
   h4,
   h5 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-family: var(--font-main);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: rgba(var(--clay-sh), 0.24);
+  }
+
+  :focus-visible {
+    scroll-margin: 96px;
   }
 }
 
 @layer utilities {
-  /* мягкая клиническая карточка */
   .surface {
-    @apply rounded-xl border bg-card shadow-sm;
+    @apply bg-card text-card-foreground;
+    border-radius: 1.5rem;
   }
+
   .status-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-extrabold;
   }
+
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   .hide-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  .font-serif {
+    font-family: var(--font-serif);
   }
 }
 
@@ -208,5 +271,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

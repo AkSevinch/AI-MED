@@ -315,24 +315,22 @@ export default function AnalysisPage() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
+    <div className="app-page">
       {/* Заголовок */}
       <div className="mb-8">
-        <p className="mb-1 text-sm font-medium text-primary">Работа с данными</p>
-        <h1 className="font-display text-3xl font-semibold text-foreground">
-          Анализы
+        <h1 className="app-title">
+          Ваши{" "}
+          <span className="serif-accent serif-accent-sky">анализы</span>
         </h1>
-        <p className="mt-2 max-w-3xl text-muted-foreground">
-          Загрузите бланк анализов (PDF, JPG, PNG, DOCX). Мы распознаём
-          показатели, а вы подтверждаете каждое значение перед добавлением в
-          сводку.
+        <p className="app-subtitle">
+          Загрузите бланк и подтвердите значения.
         </p>
       </div>
 
       {message && (
         <div
           role="status"
-          className={`mb-6 flex items-start justify-between gap-4 rounded-xl border px-4 py-3 text-sm ${
+          className={`mb-6 flex items-start justify-between gap-4 rounded-2xl px-4 py-3 text-sm font-bold shadow-[inset_0_0_0_1px_currentColor] ${
             message.kind === "error"
               ? "border-destructive/20 bg-destructive/5 text-destructive"
               : "border-primary/20 bg-primary/5 text-primary"
@@ -350,7 +348,7 @@ export default function AnalysisPage() {
       )}
 
       {/* Загрузка */}
-      <div className="surface mb-8 p-1.5">
+      <div className="surface mb-8 p-2">
         <label
           onDragOver={(e) => {
             e.preventDefault();
@@ -363,11 +361,11 @@ export default function AnalysisPage() {
             const f = e.dataTransfer.files?.[0];
             if (f) upload(f);
           }}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${
+          className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
             dragging
               ? "border-primary bg-primary/5"
               : uploading
-                ? "border-primary/40 bg-primary/5"
+                ? "bg-primary/10"
                 : "border-border hover:border-primary/50 hover:bg-muted/40"
           }`}
         >
@@ -391,11 +389,11 @@ export default function AnalysisPage() {
             </>
           ) : (
             <>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+              <span className="well flex h-14 w-14 items-center justify-center rounded-full">
                 <Upload className="h-5 w-5 text-primary" />
               </span>
               <div>
-                <span className="text-sm font-medium text-foreground">
+                <span className="text-sm font-extrabold text-foreground">
                   Нажмите или перетащите файл
                 </span>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -411,13 +409,13 @@ export default function AnalysisPage() {
         {/* Документы */}
         <div className="lg:col-span-2">
           <div className="surface overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="font-display font-semibold text-foreground">
+            <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
+              <h2 className="font-display text-lg font-black tracking-[-0.02em] text-foreground">
                 Мои документы
               </h2>
               <button
                 onClick={loadDocs}
-                className="cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="well flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Обновить список"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -440,20 +438,20 @@ export default function AnalysisPage() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") selectDoc(d);
                     }}
-                    className={`cursor-pointer rounded-xl border p-3.5 transition-colors ${
+                    className={`cursor-pointer rounded-2xl p-3.5 shadow-[inset_0_0_0_1px_rgba(150,134,116,.16)] transition-colors ${
                       active
-                        ? "border-primary/40 bg-primary/5"
-                        : "border-border hover:border-primary/25 hover:bg-muted/40"
+                        ? "bg-primary/10"
+                        : "bg-white/40 hover:bg-white/70 dark:bg-white/[0.035] dark:hover:bg-white/[0.06]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
-                        <FileText className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+                        <span className="well flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl"><FileText className="h-4 w-4 text-primary" /></span>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-foreground">
+                          <p className="truncate text-sm font-extrabold text-foreground">
                             {d.filename}
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
+                          <p className="mt-0.5 text-xs font-bold text-muted-foreground">
                             {new Date(d.uploaded_at).toLocaleDateString("ru-RU")}
                             {d.test_date ? ` · ${d.test_date}` : ""}
                           </p>
@@ -467,7 +465,7 @@ export default function AnalysisPage() {
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        className="flex items-center gap-1 text-xs font-extrabold text-primary hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" /> Открыть
                       </a>
@@ -491,9 +489,9 @@ export default function AnalysisPage() {
         {/* Проверка */}
         <div className="lg:col-span-3">
           <div className="surface flex h-full flex-col overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 px-5 py-4">
               <div className="min-w-0">
-                <h2 className="font-display font-semibold text-foreground">
+                <h2 className="font-display text-lg font-black tracking-[-0.02em] text-foreground">
                   Проверка показателей
                 </h2>
                 <p className="truncate text-xs text-muted-foreground">
@@ -513,7 +511,7 @@ export default function AnalysisPage() {
             </div>
 
             {indicators.length > 0 && (
-              <div className="h-1 w-full bg-muted">
+              <div className="h-1.5 w-full bg-muted">
                 <div
                   className="h-full bg-success transition-all duration-300"
                   style={{ width: `${progress}%` }}
@@ -674,32 +672,30 @@ export default function AnalysisPage() {
             </div>
 
             {indicators.length > 0 && (
-              <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-5 py-3 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2 border-t border-border/50 bg-muted/30 px-5 py-3 text-xs font-bold text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 text-success" />
-                В сводку попадут только подтверждённые значения
               </div>
             )}
           </div>
         </div>
       </div>
-      {/* Ручной ввод показателя — FR9 */}
+      {/* Ручной ввод показателя */}
       <div className="surface mt-6 overflow-hidden">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="font-display font-semibold text-foreground">
+        <div className="border-b border-border/50 px-5 py-4">
+          <h2 className="font-display text-lg font-black tracking-[-0.02em] text-foreground">
             Ручной ввод показателя
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Добавьте значение вручную — оно попадёт в сводку со статусом «Ввёл пользователь»
+          <p className="mt-0.5 text-xs font-bold text-muted-foreground">
           </p>
         </div>
 
-        <div className="border-b border-border bg-muted/30 p-5">
+        <div className="border-b border-border/50 bg-muted/30 p-5">
           <div className="grid gap-3 md:grid-cols-5">
             <select
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               aria-label="Показатель"
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-2xl bg-[#f0e8de]/70 px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
             >
               {catalog.length === 0 && <option value="">Загрузка…</option>}
               {catalog.map((c) => (
@@ -715,7 +711,7 @@ export default function AnalysisPage() {
               value={manualValue}
               onChange={(e) => setManualValue(e.target.value)}
               aria-label="Значение"
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-2xl bg-[#f0e8de]/70 px-3 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
             />
             <input
               type="text"
@@ -727,14 +723,14 @@ export default function AnalysisPage() {
               value={manualRef}
               onChange={(e) => setManualRef(e.target.value)}
               aria-label="Референс из бланка"
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-2xl bg-[#f0e8de]/70 px-3 text-sm text-foreground placeholder:text-muted-foreground/60 shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
             />
             <input
               type="date"
               value={manualDate}
               onChange={(e) => setManualDate(e.target.value)}
               aria-label="Дата анализа"
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-2xl bg-[#f0e8de]/70 px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.05]"
             />
             <Button onClick={addManual} disabled={savingManual}>
               {savingManual ? "Сохранение…" : "Добавить"}
@@ -751,15 +747,15 @@ export default function AnalysisPage() {
           {manual.map((m) => (
             <div
               key={m.id}
-              className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-3.5"
+              className="flex items-center justify-between gap-4 rounded-2xl bg-white/45 p-3.5 shadow-[inset_0_0_0_1px_rgba(150,134,116,.14)] dark:bg-white/[0.04]"
             >
               <div className="flex min-w-0 flex-wrap items-center gap-3">
                 <span className="status-chip border-primary/20 bg-primary/10 text-primary">
                   Ввёл пользователь
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {m.name} — {m.value} {m.unit}
+                  <p className="truncate text-sm font-extrabold text-foreground">
+                    {m.name} · {m.value} {m.unit}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {m.test_date ?? "дата не указана"}

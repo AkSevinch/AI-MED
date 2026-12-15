@@ -5,10 +5,9 @@ import { Send, Sparkles, Bot, User, AlertTriangle, ShieldCheck } from "lucide-re
 import { api, type ChatMessage, type ChatResponse } from "@/lib/api";
 
 const SUGGESTIONS = [
-  "Что отклонилось от нормы?",
-  "Какие вопросы задать врачу?",
-  "Объясни мои последние показатели",
-  "Что изменилось с прошлого анализа?",
+  "Что вне нормы?",
+  "Что обсудить с врачом?",
+  "Объясни показатели",
 ];
 
 export function AiChat({ className }: { className?: string }) {
@@ -67,17 +66,17 @@ export function AiChat({ className }: { className?: string }) {
   const empty = messages.length === 0;
 
   return (
-    <div className={`surface flex flex-col overflow-hidden ${className ?? ""}`}>
-      <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+    <div className={`surface grain flex flex-col overflow-hidden ${className ?? ""}`}>
+      <div className="flex items-center gap-2.5 border-b border-border/50 bg-[#f0e8de]/45 px-5 py-4 dark:bg-white/[0.03]">
+        <span className="well flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10">
           <Bot className="h-4 w-4 text-primary" />
         </span>
         <div>
-          <h2 className="font-display font-semibold text-foreground">
+          <h2 className="font-display text-lg font-black tracking-[-0.02em] text-foreground">
             ИИ-ассистент
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Отвечает по вашим подтверждённым данным
+          <p className="text-xs font-bold text-muted-foreground">
+            Только по вашим данным
           </p>
         </div>
       </div>
@@ -88,12 +87,11 @@ export function AiChat({ className }: { className?: string }) {
       >
         {empty && (
           <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <span className="well flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
               <Sparkles className="h-5 w-5 text-primary" />
             </span>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Спросите о своих показателях, отклонениях от референса или о том,
-              что обсудить с врачом.
+              Спросите о показателях или отклонениях.
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
@@ -101,7 +99,7 @@ export function AiChat({ className }: { className?: string }) {
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="cursor-pointer rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/30 hover:bg-primary/5"
+                  className="cursor-pointer rounded-full bg-white/55 px-3.5 py-2 text-xs font-extrabold text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.16)] transition-colors hover:bg-white/85 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
                 >
                   {s}
                 </button>
@@ -136,14 +134,14 @@ export function AiChat({ className }: { className?: string }) {
                 )}
               </span>
               <div
-                className={`max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   isUser
                     ? "bg-primary text-primary-foreground"
                     : isRedFlag
                       ? "border border-destructive/30 bg-destructive/10 text-destructive"
                       : isError
                         ? "border border-warning/25 bg-warning/10 text-warning"
-                        : "bg-muted text-foreground"
+                        : "bg-[#f0e8de]/70 font-medium text-foreground shadow-[inset_0_0_0_1px_rgba(150,134,116,.12)] dark:bg-white/[0.06]"
                 }`}
               >
                 {(isError || isRedFlag) && (
@@ -163,7 +161,7 @@ export function AiChat({ className }: { className?: string }) {
             <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10">
               <Bot className="h-3.5 w-3.5 text-primary" />
             </span>
-            <div className="flex items-center gap-1 rounded-xl bg-muted px-3.5 py-3">
+            <div className="flex items-center gap-1 rounded-2xl bg-[#f0e8de]/70 px-4 py-3 dark:bg-white/[0.06]">
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground" />
@@ -177,7 +175,7 @@ export function AiChat({ className }: { className?: string }) {
           e.preventDefault();
           void send(input);
         }}
-        className="border-t border-border p-3"
+        className="border-t border-border/50 p-3"
       >
         <div className="flex items-end gap-2">
           <textarea
@@ -191,21 +189,20 @@ export function AiChat({ className }: { className?: string }) {
             }}
             rows={1}
             placeholder="Задайте вопрос о своём здоровье…"
-            className="max-h-32 min-h-[2.5rem] flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/40 focus:ring-2 focus:ring-ring/30"
+            className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-2xl bg-[#f0e8de]/70 px-3.5 py-3 text-sm text-foreground outline-none shadow-[inset_0_0_0_1px_rgba(150,134,116,.18)] transition-shadow placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/35 dark:bg-white/[0.05]"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            className="flex h-10 w-10 flex-shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-default disabled:opacity-50"
+            className="flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#A86A72] text-white shadow-[0_10px_20px_-12px_rgba(42,37,64,.8)] transition-transform hover:-translate-y-0.5 disabled:cursor-default disabled:opacity-50"
             aria-label="Отправить"
           >
             <Send className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
+        <p className="mt-2 flex items-center gap-1.5 text-[0.68rem] font-bold leading-relaxed text-muted-foreground">
           <ShieldCheck className="h-3 w-3 text-success" />
-          Ассистент не ставит диагноз и не назначает лечение. При тревожных
-          симптомах звоните 103 или 112.
+          Не диагноз и не лечение. При тревожных симптомах звоните 103.
         </p>
       </form>
     </div>

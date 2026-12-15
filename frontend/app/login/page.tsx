@@ -11,9 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const POINTS = [
-  "Анализы, измерения и история — в одной понятной сводке.",
-  "Каждое распознанное значение вы подтверждаете вручную.",
-  "Данные привязаны к вашему аккаунту и видны только вам.",
+  "Анализы и измерения в одной сводке.",
+  "Значения попадают в сводку после проверки.",
 ];
 
 export default function LoginPage() {
@@ -41,17 +40,14 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      title="Соберите историю здоровья в одну сводку"
-      subtitle="Единая сводка здоровья"
+      title="История здоровья в одной сводке"
+      subtitle="Вход"
       points={POINTS}
     >
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-semibold text-foreground">
+        <h1 className="font-display text-3xl font-black tracking-[-0.03em] text-foreground">
           Вход
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Войдите, чтобы получить доступ к своим данным
-        </p>
       </div>
 
       <form onSubmit={submit} className="space-y-5">
@@ -81,7 +77,7 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm font-bold text-destructive">
             {error}
           </p>
         )}
@@ -93,7 +89,7 @@ export default function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Нет аккаунта?{" "}
-        <Link href="/register" className="font-medium text-primary hover:underline">
+        <Link href="/register" className="font-extrabold text-primary hover:underline">
           Зарегистрироваться
         </Link>
       </p>

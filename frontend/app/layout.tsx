@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./aivita.css";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppShell from "@/components/custom/AppShell";
 import AuthGate from "@/components/custom/AuthGate";
 
 export const metadata: Metadata = {
-  title: "AI MED — единая сводка здоровья",
+  title: "AI MED: единая сводка здоровья",
   description:
     "Собирайте анализы, измерения и историю здоровья в одну понятную сводку.",
   icons: {
@@ -25,6 +26,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('aimed-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`,
           }}
+        />
+        <img
+          src="/brand/aivita/silk-ribbon.png"
+          alt=""
+          aria-hidden="true"
+          className="silk-ribbon-top"
         />
         <SidebarProvider>
           <AuthGate>

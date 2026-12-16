@@ -33,6 +33,35 @@ func Detect(filename string) (Format, bool) {
 	return f, ok
 }
 
+// DetectBytes validates that content matches the supported extension.
+// Extension alone is attacker-controlled and must not decide which parser runs.
+func DetectBytes(filename string, data []byte) (Format, bool) {
+	format, ok := Detect(filename)
+	if !ok {
+		return Format{}, false
+	}
+	switch format.Ext {
+	case ".pdf":
+		return format, bytes.HasPrefix(data, []byte("%PDF-"))
+	case ".png":
+		return format, bytes.HasPrefix(data, []byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a})
+	case ".jpg", ".jpeg":
+		return format, len(data) >= 3 && data[0] == 0xff && data[1] == 0xd8 && data[2] == 0xff
+	case ".docx":
+		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		if err != nil {
+			return Format{}, false
+		}
+		for _, f := range zr.File {
+			// Reject oversized XML before it can be decompressed by DocxText.
+			if f.Name == "word/document.xml" && f.UncompressedSize64 <= 8<<20 {
+				return format, true
+			}
+		}
+	}
+	return Format{}, false
+}
+
 // SupportedExtensions — список допустимых расширений для сообщений об ошибке
 func SupportedExtensions() []string {
 	return []string{".pdf", ".jpg", ".jpeg", ".png", ".docx"}

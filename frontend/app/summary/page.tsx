@@ -16,6 +16,7 @@ import { api, type SummaryResponse, type SummaryIndicator, type SummaryMeasureme
 import { cn } from "@/lib/utils";
 import { AiChat } from "@/components/custom/AiChat";
 import { AiOverviewCard } from "@/components/custom/AiOverviewCard";
+import { TrendsCard } from "@/components/custom/TrendsCard";
 
 function DeviationChip({ d }: { d: SummaryIndicator["deviation"] }) {
   const map: Record<string, { label: string; cls: string }> = {
@@ -75,15 +76,23 @@ export default function SummaryPage() {
           </h1>
           <p className="app-subtitle">Только подтверждённые данные.</p>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="btn-ceramic inline-flex h-11 cursor-pointer items-center justify-center gap-2 px-5 text-sm font-extrabold text-foreground disabled:cursor-default disabled:opacity-50"
-        >
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          Обновить
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="btn-ceramic inline-flex h-11 cursor-pointer items-center justify-center gap-2 px-5 text-sm font-extrabold text-foreground disabled:cursor-default disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            Обновить
+          </button>
+          <Link
+            href="/doctor-summary"
+            className="btn-clay inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-extrabold text-white"
+          >
+            <Stethoscope className="h-4 w-4" /> Для врача
+          </Link>
+        </div>
       </div>
 
       {!( !loading && data?.empty) && (
@@ -209,6 +218,7 @@ export default function SummaryPage() {
 
           {/* Измерения + Диагнозы/Лекарства */}
           <div className="grid gap-6 sm:grid-cols-2">
+            <TrendsCard />
             <div className="surface overflow-hidden">
               <div className="flex items-center gap-2.5 border-b border-border/50 px-5 py-4">
                 <Activity className="h-4 w-4 text-success" />

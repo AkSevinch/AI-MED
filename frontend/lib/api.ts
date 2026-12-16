@@ -141,3 +141,32 @@ export type Recommendation = {
   control_date: string | null;
   status: "active" | "done" | "cancelled";
 };
+
+export type ValueSeries = {
+  name: string;
+  unit: string;
+  points: { date: string; value: number }[];
+};
+
+export type SeriesResponse = {
+  indicators: ValueSeries[];
+  pressure: ValueSeries[];
+};
+
+export type DoctorSummaryResponse = {
+  generated_at: string;
+  profile: SummaryProfile;
+  diagnoses: { name: string; comment: string }[];
+  medications: {
+    name: string;
+    drug_class: string;
+    frequency: string;
+    status: string;
+  }[];
+  measurements: SummaryMeasurement[];
+  indicators: SummaryIndicator[];
+  abnormal: SummaryIndicator[];
+  recommendations: Recommendation[];
+  pending_count: number;
+  empty: boolean;
+};

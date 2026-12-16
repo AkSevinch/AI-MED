@@ -515,7 +515,8 @@ func (a *App) postOverview(w http.ResponseWriter, r *http.Request) {
 
 	answer, err := a.ai.Chat(ctx, ai.OverviewSystemPrompt, pc.contextText(), nil)
 	if err != nil {
-		httpx.Error(w, http.StatusServiceUnavailable, "AI недоступен: "+err.Error())
+		log.Printf("overview AI error for user %d: %v", userIDFrom(r), err)
+		httpx.Error(w, http.StatusServiceUnavailable, "ИИ временно недоступен. Попробуйте позже.")
 		return
 	}
 	text := ai.CheckOverviewAnswer(answer)
@@ -578,7 +579,8 @@ func (a *App) postChat(w http.ResponseWriter, r *http.Request) {
 	question := pc.contextText() + "\n\nВОПРОС ПОЛЬЗОВАТЕЛЯ:\n" + in.Question
 	answer, err := a.ai.Chat(ctx, ai.ChatSystemPrompt, question, in.History)
 	if err != nil {
-		httpx.Error(w, http.StatusServiceUnavailable, "AI недоступен: "+err.Error())
+		log.Printf("chat AI error for user %d: %v", userIDFrom(r), err)
+		httpx.Error(w, http.StatusServiceUnavailable, "ИИ временно недоступен. Попробуйте позже.")
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{

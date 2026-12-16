@@ -149,6 +149,7 @@ func (a *App) Router() http.Handler {
 			r.Delete("/api/recommendations/{id}", a.deleteRecommendation)
 
 			r.Get("/api/summary", a.getSummary)
+			r.Get("/api/doctor-summary", a.getDoctorSummary)
 			r.With(a.limit("summary", a.limits.summary)).Post("/api/summary/overview", a.postOverview)
 			r.With(a.limit("chat", a.limits.chat)).Post("/api/chat", a.postChat)
 		})

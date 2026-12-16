@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log"
@@ -188,7 +189,20 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	storedPath, err := a.store.Save(id, header.Filename, file)
+	// Read once so the actual content can be checked before it reaches storage
+	// or an external OCR provider. ParseMultipartForm enforces the upload limit.
+	data, err := io.ReadAll(io.LimitReader(file, maxUploadBytes+1))
+	if err != nil || len(data) > maxUploadBytes {
+		httpx.Error(w, http.StatusBadRequest, "Файл слишком большой или повреждён (макс. 20 МБ)")
+		return
+	}
+	format, ok = docparse.DetectBytes(header.Filename, data)
+	if !ok {
+		httpx.Error(w, http.StatusBadRequest, "Содержимое файла не соответствует указанному формату")
+		return
+	}
+
+	storedPath, err := a.store.Save(id, header.Filename, bytes.NewReader(data))
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось сохранить файл")
 		return
@@ -199,6 +213,7 @@ func (a *App) createDocument(w http.ResponseWriter, r *http.Request) {
 		`INSERT INTO lab_documents (user_id, filename, stored_path, mime, status)
 		 VALUES ($1,$2,$3,$4,'processing') RETURNING id`,
 		id, header.Filename, storedPath, format.MIME).Scan(&docID); err != nil {
+		_ = a.store.Delete(storedPath)
 		httpx.Error(w, http.StatusInternalServerError, "Не удалось создать документ")
 		return
 	}

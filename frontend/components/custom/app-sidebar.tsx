@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   FlaskConical,
   HeartPulse,
+  Stethoscope,
   UserRound,
   LogOut,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { useAuth } from "@/components/custom/AuthGate";
 const NAV = [
   { href: "/", label: "Обзор", icon: LayoutDashboard },
   { href: "/summary", label: "Сводка", icon: HeartPulse },
+  { href: "/doctor-summary", label: "Для врача", icon: Stethoscope },
   { href: "/analysis", label: "Анализы", icon: FlaskConical },
   { href: "/profile", label: "Профиль здоровья", icon: UserRound },
 ];

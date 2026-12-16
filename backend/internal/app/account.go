@@ -159,7 +159,8 @@ func (a *App) exportIndicators(r *http.Request, id int) ([]map[string]any, error
 		`SELECT id, COALESCE(code,''), name, COALESCE(value,''), COALESCE(unit,''),
 		        COALESCE(reference_range,''), test_date, source, verification_status,
 		        confidence, updated_at
-		 FROM lab_indicators WHERE user_id=$1
+		 FROM lab_indicators
+		 WHERE user_id=$1 AND verification_status IN ('confirmed','manual')
 		 ORDER BY test_date DESC NULLS LAST, id DESC`, id)
 	if err != nil {
 		return nil, err

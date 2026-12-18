@@ -1,0 +1,24 @@
+C4Container
+  title C4 Container — AI MED
+
+  Person(patient, "Пациент", "Работает в браузере")
+
+  System_Boundary(aiMed, "AI MED") {
+    Container(web, "Web frontend", "Next.js 15, React 19", "Профиль, документы, OCR, тренды, сводки")
+    Container(api, "Backend API", "Go 1.26, Chi v5, pgx v5, pdftoppm", "API, сессии, файлы, PDF, AI, guardrails, сводки")
+    ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Профиль, согласия, измерения, документы, показатели")
+    Container(fs, "File storage", "Docker volume uploads", "Исходные документы пользователей")
+  }
+
+  System_Ext(gigachat, "GigaChat", "Внешний API: OCR и текстовый обзор")
+
+  Rel(patient, web, "Открывает интерфейс", "HTTPS/HTTP")
+  Rel(web, api, "API и файлы", "HTTP/JSON, multipart")
+  Rel(api, db, "Чтение и запись", "SQL/pgx")
+  Rel(api, fs, "Документы", "Файловый ввод-вывод")
+  Rel(api, gigachat, "OCR и обзор", "HTTPS/JSON")
+
+  UpdateRelStyle(patient, web, $offsetX="0", $offsetY="-60")
+  UpdateRelStyle(web, api, $offsetX="0", $offsetY="-95")
+
+  UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")

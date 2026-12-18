@@ -1,0 +1,14 @@
+C4Context
+  title C4 Context — AI MED
+
+  Person(patient, "Пациент", "Ведёт профиль, загружает анализы, проверяет OCR, смотрит сводки")
+  Person(doctor, "Врач", "Получает печатную или PDF-сводку от пациента")
+  System(aiMed, "AI MED", "Веб-система персональной сводки здоровья")
+  System_Ext(gigachat, "GigaChat", "Внешний AI-провайдер: OCR и текстовый обзор")
+
+  Rel(patient, aiMed, "Использует через браузер", "HTTPS")
+  Rel(aiMed, gigachat, "Ограниченный AI-контекст", "HTTPS/JSON")
+  Rel(patient, doctor, "Передаёт сводку", "PDF / печать")
+
+  UpdateRelStyle(patient, doctor, $offsetX="0", $offsetY="-70")
+  UpdateRelStyle(aiMed, gigachat, $offsetX="-20", $offsetY="60")
